@@ -39,7 +39,9 @@
 | Python 引擎 ready | < 1.2 s | 懒启动、延迟 import |
 | 首个任务可提交 | < 1.5 s | 引擎预热与宿主并行 |
 
-> 这些是目标值，不是当前 Python 版本实测；必须用 `Stopwatch` 在 Windows 实机记录。
+> 2026-12-12 Windows 实测（本机 selftest，3 次）：窗口日志点 0ms、引擎 ready 0.9–1.4s、WebView2 工作台 ready 2.0–2.4s。目标值仍未全部达到；后续继续压缩 Python `ui.start` 与 WebView2 初始化。
+>
+> 本机已补 .NET 8 SDK + VS C++ 工具链；C++ DLL 和 C# 宿主均已编译通过，宿主能启动现有 Python UIServer 并在 WebView2 中加载。
 
 ## 目录
 

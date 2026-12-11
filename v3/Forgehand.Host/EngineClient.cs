@@ -40,6 +40,14 @@ internal sealed class EngineClient : IDisposable
         return doc.RootElement.Clone();
     }
 
+    public JsonElement StartUi(string root, string project)
+    {
+        using var doc = Send("ui.start", new { root, project });
+        if (!doc.RootElement.GetProperty("ok").GetBoolean())
+            throw new InvalidOperationException(doc.RootElement.GetProperty("error").GetRawText());
+        return doc.RootElement.GetProperty("result").Clone();
+    }
+
     public void Shutdown()
     {
         try { Send("shutdown", new { }); } catch { /* 退出时忽略 */ }

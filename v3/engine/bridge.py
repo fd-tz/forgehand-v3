@@ -8,8 +8,10 @@ from __future__ import annotations
 import json
 import os
 import sys
+from pathlib import Path
 
 PROTOCOL = 1
+_server = None
 
 
 def handle(method: str, params: dict) -> dict:
@@ -19,6 +21,20 @@ def handle(method: str, params: dict) -> dict:
         return {"engine": "v3-bridge", "protocol": PROTOCOL}
     if method == "state":
         return {"tasks": [], "ready": False, "note": "bridge skeleton"}
+    if method == "ui.start":
+        global _server
+        from src.core import config
+        from src.harness import webui
+        root = Path(params.get("root") or os.getcwd()).resolve()
+        project = Path(params.get("project") or root).resolve()
+        cfg = config.load_config(root / "config.json")
+        _server = webui.UIServer(root, cfg, project=project, port=8787)
+        url = _server.start()
+        return {"url": url, "token": _server.auth_token,
+                "auth_required": bool(_server.auth_required), "pid": os.getpid()}
+    if method == "ui.stop" and _server is not None:
+        _server.stop()
+        return {"stopped": True}
     if method == "shutdown":
         return {"bye": True}
     raise ValueError(f"unknown method: {method}")
@@ -40,6 +56,8 @@ def main() -> int:
         sys.stdout.write(json.dumps(reply, ensure_ascii=False) + "\n")
         sys.stdout.flush()
         if reply.get("ok") and reply.get("result", {}).get("bye"):
+            if _server is not None:
+                _server.stop()
             break
     return 0
 
