@@ -71,7 +71,16 @@ internal sealed class MainForm : Form
             _status.Text = $"窗口 {sw.ElapsedMilliseconds} ms · 引擎已就绪，正在打开工作台…";
             var ui = _engine.StartUi(root, project);
             Log($"ui-served {sw.ElapsedMilliseconds}ms");
-            _ = Task.Run(() => Log($"native-files {NativeFs.CountFiles(root)}"));
+            _ = Task.Run(() =>
+            {
+                var files = NativeFs.CountFiles(root);
+                Log($"native-files {files}");
+                try
+                {
+                    BeginInvoke(() => _status.Text = $"工作台已就绪 · 项目文件 {files} · 总耗时 {sw.ElapsedMilliseconds} ms");
+                }
+                catch { }
+            });
             var url = ui.GetProperty("url").GetString() ?? "";
             var token = ui.GetProperty("token").GetString() ?? "";
             if (!string.IsNullOrEmpty(token))

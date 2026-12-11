@@ -52,6 +52,8 @@ v3/
   engine/                Python JSON-RPC 桥（骨架）
   protocol.md            宿主 ↔ 引擎协议
   build_v3.ps1           构建入口（需要 .NET SDK + MSVC）
+  selftest.ps1           一键启动自测入口
+  selftest.py            实际启动/计时逻辑
 ```
 
 ## 迁移阶段
