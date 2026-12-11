@@ -101,6 +101,38 @@ v3/
 - C++ DLL 不接收任意路径/命令字符串，只接收已经由 C#/Python 校验过的句柄与参数。
 - 三语言构建必须可复现；没有 `dotnet`/MSVC 的机器要明确失败，而不是静默降级。
 
+## 使用（Windows 新架构包）
+
+安装：
+
+```text
+v3\dist\v3.0.0-dev.1\Forgehand-v3.0.0-dev.1-Setup.exe
+```
+
+默认安装到 `%LOCALAPPDATA%\Programs\ForgehandV3`，启动 `Forgehand.Host.exe`。
+安装包内置 Python 3.14 embeddable，不需要用户另装 Python。
+
+工作台内：
+
+- `项目 → 打开项目…` 选择项目根，宿主会用 C++ 原生扫描统计文件数
+- 工作台仍加载现有 Python UIServer
+- 关闭窗口会通过 C++ Job Object 终止 Python 子进程树
+- 窗口大小/位置自动记忆到 `%LOCALAPPDATA%\Forgehand\v3-window.json`
+
+自测：
+
+```powershell
+powershell -File v3\selftest.ps1
+```
+
+便携包：
+
+```text
+Forgehand-v3.0.0-dev.1-Portable.zip
+```
+
+解压后直接运行 `Forgehand.Host.exe`，同样自带 Python。
+
 ## 发布
 
 Windows：
@@ -124,14 +156,29 @@ Linux：
 v3/build_linux.sh
 ```
 
-Linux 宿主需要系统 `python3` + .NET 8 runtime；`xdg-open` 打开工作台。**Linux 实机运行未验收，只验证了交叉编译。**
+Linux 宿主需要系统 `python3` + .NET 8 runtime；`xdg-open` 打开工作台。
 
-## 当前未验证
+## Linux 沙盒实测（Yuanbao）
 
-- `dotnet build`
-- CMake/MSVC 编译
-- WebView2 窗口
+- Ubuntu 22.04.5 LTS / Python 3.12.12 / pip 26.0
+- `v3/tests`：4 passed
+- 引擎桥 `ping`/`shutdown`：正常
+- 主 `tests`：946 passed / 8 failed / 7 skipped
+- 沙盒未安装 .NET 8，宿主构建按条件跳过
+- 已确认的独立问题类别：测试顺序、shellmenu、balance、API Key
+- 压缩包内含中文路径，Linux 建议用 `python3 -m zipfile -e` 解压
+
+## 已验证
+
+- `dotnet build`（Windows 宿主）
+- CMake/MSVC 编译（C++ Job Object / 文件扫描）
+- WebView2 窗口与现有 Python 工作台加载
 - 命名管道真实往返
-- Linux 版
+- Windows 安装包静默安装 + 安装后 selftest
+- Linux Python/协议层沙盒验证
 
-先把这三层骨架和协议固定，再按 P1 → P2 → P3 逐步替换。任何一步都要保留 Python 旧入口，直到新链路通过同等测试。
+## 下一步
+
+- 修 Linux 下的 4 类测试兼容问题
+- 把 Windows 安装包发布到 GitHub Release
+- 继续把工作台事件流从 HTTP 迁到命名管道

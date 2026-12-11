@@ -43,6 +43,7 @@ python3 -m pytest v3/tests -q
 ```
 
 说明：
+- 压缩包内含中文路径，优先用 `python3 -m zipfile -e` 解压；用系统 `unzip` 出现乱码会导致 `docs/素材清单.md` 找不到，不是代码失败。
 - `tests/` 里有 Windows 专有部分（DPAPI、Job Object、PowerShell 选择框），Linux 上应被跳过或单独失败，不要把它当成 Linux 功能回归。
 - `v3/tests/` 是引擎协议测试，必须全过。
 
