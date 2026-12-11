@@ -38,7 +38,7 @@ jobs:
           FORGEHAND_PROJECT: ${{ github.workspace }}
         run: |
           python3 -m pip install pytest
-          dotnet run --project v3/Forgehand.Host.Linux/Forgehand.Host.Linux.csproj --no-build -- --selftest
+          dotnet run --project v3/Forgehand.Host.Linux/Forgehand.Host.Linux.csproj -c Release --no-build -- --selftest
 
   build-windows-host:
     runs-on: windows-latest
