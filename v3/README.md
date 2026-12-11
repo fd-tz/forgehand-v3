@@ -54,6 +54,10 @@ v3/
   build_v3.ps1           构建入口（需要 .NET SDK + MSVC）
   selftest.ps1           一键启动自测入口
   selftest.py            实际启动/计时逻辑
+  publish_windows.ps1    Windows 发布 + Inno Setup 安装包（内置 Python embeddable）
+  fetch_python_embed.py  下载并配置自带 Python 运行时
+  build_linux.sh         Linux 宿主发布（系统 Python 3.10+）
+  Forgehand.Host.Linux/  Linux 控制台宿主（xdg-open 浏览器）
 ```
 
 ## 迁移阶段
@@ -96,6 +100,31 @@ v3/
 - Python 引擎仍是唯一执行 Agent 的工具层；C# 不直接拼命令行。
 - C++ DLL 不接收任意路径/命令字符串，只接收已经由 C#/Python 校验过的句柄与参数。
 - 三语言构建必须可复现；没有 `dotnet`/MSVC 的机器要明确失败，而不是静默降级。
+
+## 发布
+
+Windows：
+
+```powershell
+v3\publish_windows.ps1
+```
+
+产物：
+
+```text
+v3/dist/win-x64/Forgehand.Host.exe   # 自带 python/ 运行时
+v3/dist/Forgehand-v3-Setup.exe
+```
+
+已在本机静默安装到 `C:\Temp\ForgehandV3Embed` 并从安装目录 selftest 通过。
+
+Linux：
+
+```bash
+v3/build_linux.sh
+```
+
+Linux 宿主需要系统 `python3` + .NET 8 runtime；`xdg-open` 打开工作台。**Linux 实机运行未验收，只验证了交叉编译。**
 
 ## 当前未验证
 

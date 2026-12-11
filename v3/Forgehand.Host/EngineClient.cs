@@ -35,7 +35,9 @@ internal sealed class EngineClient : IDisposable
 
     public static EngineClient Start(string projectRoot, string project)
     {
-        var python = Environment.GetEnvironmentVariable("FORGEHAND_PYTHON") ?? "python";
+        var python = Environment.GetEnvironmentVariable("FORGEHAND_PYTHON")
+            ?? BundledPython(projectRoot)
+            ?? "python";
         var pipeName = "forgehand-v3-" + Guid.NewGuid().ToString("N");
         var pipe = new NamedPipeServerStream(
             pipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
@@ -77,6 +79,12 @@ internal sealed class EngineClient : IDisposable
             if (!string.IsNullOrWhiteSpace(args.Data)) client.ErrorLine?.Invoke(args.Data);
         };
         return client;
+    }
+
+    private static string? BundledPython(string root)
+    {
+        var candidate = Path.Combine(root, "python", "python.exe");
+        return File.Exists(candidate) ? candidate : null;
     }
 
     public IntPtr ProcessHandle => _process.Handle;
