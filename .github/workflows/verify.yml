@@ -17,7 +17,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install pytest
-        run: python -m pip install pytest
+        run: python -m pip install pytest pypdf
       - name: Main tests
         run: python -m pytest tests -q
       - name: v3 protocol tests

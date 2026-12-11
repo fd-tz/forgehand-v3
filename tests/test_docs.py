@@ -143,7 +143,7 @@ def test_plan_keeps_learned_items():
     半年后回来看，没有这段就只剩一个孤零零的任务名，
     不知道当初为什么这么排。
     """
-    from pypdf import PdfReader
+    PdfReader = pytest.importorskip("pypdf").PdfReader
 
     try:
         text = "".join((page.extract_text() or "")

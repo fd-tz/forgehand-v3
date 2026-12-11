@@ -52,7 +52,8 @@ def _iter_files(root: Path, subpath: str, glob: str) -> Iterator[Path]:
     if not base.exists() or not base.is_dir():
         return
 
-    for path in base.rglob("*"):
+    # 显式排序，避免不同文件系统/平台的枚举顺序影响 max_results。
+    for path in sorted(base.rglob("*"), key=lambda p: p.as_posix()):
         try:
             if not path.is_file():
                 continue
