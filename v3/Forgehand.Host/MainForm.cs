@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using System.Text;
+using System.Text.Json;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
@@ -30,6 +30,9 @@ internal sealed class MainForm : Form
     private EngineClient? _engine;
     private NativeJob? _job;
     private readonly string _logPath = Path.Combine(FindProjectRoot(), "v3", "startup.log");
+    private readonly string _statePath = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "Forgehand", "v3-window.json");
 
     public MainForm()
     {
@@ -37,6 +40,7 @@ internal sealed class MainForm : Form
         Width = 1280;
         Height = 820;
         MinimumSize = new Size(920, 600);
+        LoadWindowState();
         BackColor = Color.FromArgb(18, 22, 26);
         _web.DefaultBackgroundColor = Color.FromArgb(18, 22, 26);
         Controls.Add(_web);
@@ -44,7 +48,7 @@ internal sealed class MainForm : Form
         Controls.Add(_boot);
         _boot.BringToFront();
         Shown += async (_, _) => await StartAsync();
-        FormClosing += (_, _) => Stop();
+        FormClosing += (_, _) => { SaveWindowState(); Stop(); };
     }
 
     private async Task StartAsync()
@@ -107,6 +111,38 @@ internal sealed class MainForm : Form
             _status.Text = "引擎启动失败：" + ex.Message;
             _web.NavigateToString(LoadingHtml("引擎未就绪。窗口仍可用，检查 Python 后重试。\n" + ex.Message));
         }
+    }
+
+    private void LoadWindowState()
+    {
+        try
+        {
+            if (!File.Exists(_statePath)) return;
+            using var doc = JsonDocument.Parse(File.ReadAllText(_statePath));
+            var r = doc.RootElement;
+            var width = Math.Max(920, r.GetProperty("width").GetInt32());
+            var height = Math.Max(600, r.GetProperty("height").GetInt32());
+            var left = r.GetProperty("left").GetInt32();
+            var top = r.GetProperty("top").GetInt32();
+            var screen = Screen.FromPoint(new Point(left, top)).WorkingArea;
+            if (left < screen.Left - 50 || top < screen.Top - 50) return;
+            StartPosition = FormStartPosition.Manual;
+            Bounds = new Rectangle(left, top, width, height);
+        }
+        catch { /* 状态损坏时回退默认窗口 */ }
+    }
+
+    private void SaveWindowState()
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(_statePath)!);
+            File.WriteAllText(_statePath, JsonSerializer.Serialize(new
+            {
+                width = Width, height = Height, left = Left, top = Top
+            }));
+        }
+        catch { }
     }
 
     private void Log(string message)
