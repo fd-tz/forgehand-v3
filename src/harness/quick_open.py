@@ -41,7 +41,7 @@ def build_index(root: Path, max_files: int = 20000) -> list[str]:
     while stack and len(files) < max_files:
         current = stack.pop()
         try:
-            entries = list(current.iterdir())
+            entries = sorted(current.iterdir(), key=lambda p: p.name)
         except Exception:
             continue
 
@@ -60,7 +60,7 @@ def build_index(root: Path, max_files: int = 20000) -> list[str]:
             except Exception:
                 continue
 
-    return files
+    return sorted(files)
 
 
 def fuzzy_score(path: str, query: str) -> int:
