@@ -36,6 +36,7 @@ internal sealed class MainForm : Form
     private EngineClient? _engine;
     private NativeJob? _job;
     private readonly string _logPath = Path.Combine(FindProjectRoot(), "v3", "startup.log");
+    private string _currentProject = "";
     private readonly string _statePath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "Forgehand", "v3-window.json");
@@ -75,6 +76,7 @@ internal sealed class MainForm : Form
             var root = FindProjectRoot();
             // 引擎与 WebView2 并行启动；UI 服务在引擎就绪后再开，避免抢 WebView2 初始化。
             var project = Environment.GetEnvironmentVariable("FORGEHAND_PROJECT") ?? root;
+            _currentProject = project;
             var engineTask = Task.Run(() => EngineClient.Start(root, project));
             await _web.EnsureCoreWebView2Async();
             _web.NavigateToString(LoadingHtml("窗口已打开，正在启动引擎…"));
@@ -148,6 +150,7 @@ internal sealed class MainForm : Form
             var result = _engine.OpenProject(dialog.SelectedPath);
             var project = result.TryGetProperty("project", out var p)
                 ? p.GetString() ?? dialog.SelectedPath : dialog.SelectedPath;
+            _currentProject = project;
             _status.Text = "已切换项目，正在重载工作台…";
             _web.CoreWebView2?.Reload();
             _ = Task.Run(() =>
@@ -165,7 +168,9 @@ internal sealed class MainForm : Form
 
     private void ScanProject()
     {
-        var project = Environment.GetEnvironmentVariable("FORGEHAND_PROJECT") ?? FindProjectRoot();
+        var project = string.IsNullOrEmpty(_currentProject)
+            ? Environment.GetEnvironmentVariable("FORGEHAND_PROJECT") ?? FindProjectRoot()
+            : _currentProject;
         _ = Task.Run(() =>
         {
             var files = NativeFs.CountFiles(project);
