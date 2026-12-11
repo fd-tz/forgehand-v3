@@ -71,6 +71,7 @@ internal sealed class MainForm : Form
             _status.Text = $"窗口 {sw.ElapsedMilliseconds} ms · 引擎已就绪，正在打开工作台…";
             var ui = _engine.StartUi(root, project);
             Log($"ui-served {sw.ElapsedMilliseconds}ms");
+            _ = Task.Run(() => Log($"native-files {NativeFs.CountFiles(root)}"));
             var url = ui.GetProperty("url").GetString() ?? "";
             var token = ui.GetProperty("token").GetString() ?? "";
             if (!string.IsNullOrEmpty(token))

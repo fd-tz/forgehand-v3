@@ -1,4 +1,7 @@
 #include "forgehand_native.h"
+#include <filesystem>
+#include <string>
+#include <unordered_set>
 
 extern "C" {
 
@@ -29,6 +32,31 @@ void fh_job_terminate(void* job) {
 void fh_job_close(void* job) {
     if (!job) return;
     CloseHandle(static_cast<HANDLE>(job));
+}
+
+unsigned long long fh_count_files(const wchar_t* root) {
+    if (!root) return 0;
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    std::unordered_set<std::wstring> skip = {
+        L".git", L".harness", L".agent_logs", L".agent_cache",
+        L"bin", L"obj", L"build", L"dist", L"node_modules",
+        L".venv", L"__pycache__"
+    };
+    unsigned long long count = 0;
+    fs::recursive_directory_iterator it(root, fs::directory_options::skip_permission_denied, ec);
+    const fs::recursive_directory_iterator end;
+    while (it != end && !ec) {
+        const auto name = it->path().filename().wstring();
+        if (it->is_directory(ec) && skip.count(name)) {
+            it.disable_recursion_pending();
+        } else if (it->is_regular_file(ec)) {
+            ++count;
+        }
+        it.increment(ec);
+        if (ec) { ec.clear(); break; }
+    }
+    return count;
 }
 
 }
