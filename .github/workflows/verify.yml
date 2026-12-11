@@ -32,6 +32,13 @@ jobs:
           dotnet-version: "8.0.x"
       - name: Build Linux host
         run: dotnet build v3/Forgehand.Host.Linux/Forgehand.Host.Linux.csproj -c Release
+      - name: Linux host selftest
+        env:
+          FORGEHAND_ROOT: ${{ github.workspace }}
+          FORGEHAND_PROJECT: ${{ github.workspace }}
+        run: |
+          python3 -m pip install pytest
+          dotnet run --project v3/Forgehand.Host.Linux/Forgehand.Host.Linux.csproj --no-build -- --selftest
 
   build-windows-host:
     runs-on: windows-latest
