@@ -13,6 +13,7 @@ def _server(tmp_path):
 
 
 def test_balance_status_has_money_and_tokens(tmp_path, monkeypatch):
+    monkeypatch.setattr(cfgmod, "get_api_key", lambda: "sk-test")
     server = _server(tmp_path)
     server.store.add(Task("T-1", "x", status="in_progress", spent_tokens=1200))
     monkeypatch.setattr(balance, "fetch", lambda key, timeout=15: {

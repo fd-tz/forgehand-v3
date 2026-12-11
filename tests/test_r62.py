@@ -1,4 +1,8 @@
 """R62：右键「用锻匠打开」+ 初始项目不再沙箱。"""
+import os
+
+import pytest
+
 from src.core import shellmenu
 
 
@@ -7,6 +11,7 @@ def test_shell_menu_status_shape():
     assert "supported" in data and "registered" in data
 
 
+@pytest.mark.skipif(os.name != "nt", reason="右键菜单只在 Windows 注册")
 def test_shell_menu_action_dispatch():
     assert shellmenu.action("status")["supported"] is True
 

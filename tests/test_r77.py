@@ -2,9 +2,11 @@
 from types import SimpleNamespace
 
 from src.harness import chat_api
+from src.core import config as cfgmod
 
 
 def test_general_chat_uses_history(monkeypatch, tmp_path):
+    monkeypatch.setattr(cfgmod, "get_api_key", lambda: "sk-test")
     captured = {}
 
     class _Result:
