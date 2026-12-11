@@ -33,11 +33,12 @@ internal sealed class MainForm : Form
 
     public MainForm()
     {
-        Text = "Forgehand";
+        Text = "Forgehand · 锻匠";
         Width = 1280;
         Height = 820;
         MinimumSize = new Size(920, 600);
         BackColor = Color.FromArgb(18, 22, 26);
+        _web.DefaultBackgroundColor = Color.FromArgb(18, 22, 26);
         Controls.Add(_web);
         Controls.Add(_status);
         Controls.Add(_boot);
