@@ -14,10 +14,21 @@ from typing import Any
 
 from . import runtime
 
-try:
-    import keyring
-except ImportError:  # keyring 是可选依赖，缺失时直接走文件降级
-    keyring = None  # type: ignore[assignment]
+# keyring 是可选且导入昂贵的依赖；只在真正读写 Key 时加载。
+_MISSING = object()
+keyring: Any = _MISSING
+
+
+def _keyring_module():
+    global keyring
+    if keyring is not _MISSING:
+        return keyring
+    try:
+        import keyring as module
+    except ImportError:  # keyring 是可选依赖，缺失时直接走文件降级
+        module = None
+    keyring = module
+    return module
 
 # 打包成 exe 后 __file__ 在临时解包目录里，写配置不能写那里 ——
 # 统一由 runtime 决定"可写根"与"只读资源根"。
@@ -312,9 +323,10 @@ def _dpapi(data: bytes, protect: bool) -> bytes:
 
 def set_api_key(key: str, account: str = "deepseek") -> str:
     """写入 Key，返回实际使用的存储方式（keyring 或 file）。"""
-    if keyring is not None:
+    kr = _keyring_module()
+    if kr is not None:
         try:
-            keyring.set_password(KEY_SERVICE, account, key)
+            kr.set_password(KEY_SERVICE, account, key)
             return "keyring"
         except Exception:
             pass  # 无可用钥匙串后端时降级，原因在下面统一说明
@@ -339,9 +351,10 @@ def get_api_key(account: str = "deepseek") -> str:
     if from_env:
         return from_env
 
-    if keyring is not None:
+    kr = _keyring_module()
+    if kr is not None:
         try:
-            stored = keyring.get_password(KEY_SERVICE, account)
+            stored = kr.get_password(KEY_SERVICE, account)
             if stored:
                 return stored
         except Exception:

@@ -217,14 +217,14 @@
   },
   "config_get": {
     "rel_path": "src/core/config.py",
-    "lines": "334-365",
-    "source_sha": "87d519954ee8d59f9426b8aad5d670c21aed0b86f1462f84a9d5d7ffd928156c",
+    "lines": "346-378",
+    "source_sha": "d7148374e80922112be9f5a00de68367bc2cb51812134bfa62474206f343468a",
     "truncated": false
   },
   "config_redact": {
     "rel_path": "src/core/config.py",
-    "lines": "366-370",
-    "source_sha": "87d519954ee8d59f9426b8aad5d670c21aed0b86f1462f84a9d5d7ffd928156c",
+    "lines": "379-383",
+    "source_sha": "d7148374e80922112be9f5a00de68367bc2cb51812134bfa62474206f343468a",
     "truncated": false
   },
   "llm_chat": {
@@ -253,8 +253,8 @@
   },
   "config_key": {
     "rel_path": "src/core/config.py",
-    "lines": "313-333",
-    "source_sha": "87d519954ee8d59f9426b8aad5d670c21aed0b86f1462f84a9d5d7ffd928156c",
+    "lines": "324-345",
+    "source_sha": "d7148374e80922112be9f5a00de68367bc2cb51812134bfa62474206f343468a",
     "truncated": false
   },
   "main_stdin": {
@@ -583,14 +583,14 @@
   },
   "cfg_migrate": {
     "rel_path": "src/core/config.py",
-    "lines": "132-133",
-    "source_sha": "87d519954ee8d59f9426b8aad5d670c21aed0b86f1462f84a9d5d7ffd928156c",
+    "lines": "143-144",
+    "source_sha": "d7148374e80922112be9f5a00de68367bc2cb51812134bfa62474206f343468a",
     "truncated": false
   },
   "cfg_upgrade": {
     "rel_path": "src/core/config.py",
-    "lines": "178-222",
-    "source_sha": "87d519954ee8d59f9426b8aad5d670c21aed0b86f1462f84a9d5d7ffd928156c",
+    "lines": "189-233",
+    "source_sha": "d7148374e80922112be9f5a00de68367bc2cb51812134bfa62474206f343468a",
     "truncated": false
   },
   "guard_reset": {
