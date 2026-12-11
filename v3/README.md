@@ -1,0 +1,104 @@
+# Forgehand v3 · C# + C++ + Python 混合架构
+
+> 状态：实验分支 `rewrite/v3`，未接入主线，未编译验证。
+> 当前 Windows 环境没有 `dotnet` SDK 和 C++ 编译器，所以这里只提交可审查的骨架、协议和迁移规范；不能声称已构建通过。
+
+## 目标
+
+```text
+┌────────────────────────────────────────────┐
+│ Forgehand.Host (C# / .NET 8 / WinForms)    │
+│ 启动外壳、WebView2、窗口、托盘、更新、IPC   │
+└───────────────┬────────────────────────────┘
+                │ Named Pipe / JSON-RPC
+┌───────────────▼────────────────────────────┐
+│ Forgehand.Engine (Python)                  │
+│ 现有 RalphLoop / 任务 / 插件 / 工具        │
+│ 懒启动、按需导入、复用现有验收与沙箱        │
+└───────────────┬────────────────────────────┘
+                │ P/Invoke
+┌───────────────▼────────────────────────────┐
+│ Forgehand.Native (C++ DLL)                 │
+│ Job Object、进程树、文件扫描、原生热路径     │
+└────────────────────────────────────────────┘
+```
+
+## 为什么这样拆
+
+- **C# 负责启动和 UI**：.NET 壳可以先出窗口，再异步启动 Python；不再让 Python/PyInstaller 的一体包阻塞首屏。
+- **Python 保留 Agent 核心**：现有 945 项测试、RalphLoop、插件、工具调用都是资产，不在第一阶段重写。
+- **C++ 只做原生层**：进程树 Job Object、文件枚举/哈希、热路径；不把业务逻辑搬进 C++，降低维护风险。
+- **IPC 取代 HTTP 主通道**：C# 和 Python 用命名管道/JSON-RPC；现有 HTTP 工作台保留为兼容回退。
+
+## 启动预算
+
+| 阶段 | 目标 | 做法 |
+|---|---:|---|
+| C# 宿主窗口可见 | < 400 ms | 不加载 Python、不读大配置 |
+| WebView2 首屏 | < 900 ms | 本地内嵌 HTML，先渲染骨架 |
+| Python 引擎 ready | < 1.2 s | 懒启动、延迟 import |
+| 首个任务可提交 | < 1.5 s | 引擎预热与宿主并行 |
+
+> 这些是目标值，不是当前 Python 版本实测；必须用 `Stopwatch` 在 Windows 实机记录。
+
+## 目录
+
+```text
+v3/
+  Forgehand.Host/        C# 宿主（WinForms + WebView2）
+  Forgehand.Native/      C++ Job Object DLL
+  engine/                Python JSON-RPC 桥（骨架）
+  protocol.md            宿主 ↔ 引擎协议
+  build_v3.ps1           构建入口（需要 .NET SDK + MSVC）
+```
+
+## 迁移阶段
+
+### P0：骨架（本分支）
+
+- C# 只启动窗口、WebView2、启动 Python 桥；
+- C++ 只创建 Job Object、分配子进程、终止进程树；
+- Python 只回 `ping/version/shutdown`；
+- 不接入 RalphLoop，不替换现有入口。
+
+### P1：壳替换
+
+- C# 启动现有 Python `UIServer`，WebView2 指向现有工作台；
+- 保留 `--ui` 和浏览器回退；
+- 用 WebView2 替换 PyInstaller 的主窗口；
+- 记录冷启动时间，和 v2.5 对比。
+
+### P2：引擎协议
+
+- 用命名管道 JSON-RPC 替代主 HTTP 轮询；
+- 任务事件、日志、审批走流式 `event`；
+- Python 侧用线程池 + `asyncio`/队列，不让 UI 线程 import 重模块。
+
+### P3：原生热路径
+
+- C++ 实现 Job Object、文件扫描、哈希、进程树；
+- C# P/Invoke 调用，Python 只保留业务；
+- 现有 PowerShell/Job 逻辑逐步退役。
+
+### P4：可选迁移
+
+- 任务队列、插件索引、更新检查可迁到 C#；
+- Agent 编排仍留 Python，避免重写 RalphLoop；
+- 是否替换 WebView2 为原生控件，再单独评估。
+
+## 不可破坏的边界
+
+- 沙箱、验收命令、`PY_INLINE` 默认关闭、插件签名、CSRF、单写者锁不能因为换语言消失。
+- Python 引擎仍是唯一执行 Agent 的工具层；C# 不直接拼命令行。
+- C++ DLL 不接收任意路径/命令字符串，只接收已经由 C#/Python 校验过的句柄与参数。
+- 三语言构建必须可复现；没有 `dotnet`/MSVC 的机器要明确失败，而不是静默降级。
+
+## 当前未验证
+
+- `dotnet build`
+- CMake/MSVC 编译
+- WebView2 窗口
+- 命名管道真实往返
+- Linux 版
+
+先把这三层骨架和协议固定，再按 P1 → P2 → P3 逐步替换。任何一步都要保留 Python 旧入口，直到新链路通过同等测试。
