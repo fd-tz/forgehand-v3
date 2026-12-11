@@ -54,7 +54,7 @@ internal sealed class MainForm : Form
         try
         {
             var root = FindProjectRoot();
-            // 引擎与 WebView2 并行启动：窗口先出，Python 不再挡首屏。
+            // 引擎与 WebView2 并行启动；UI 服务在引擎就绪后再开，避免抢 WebView2 初始化。
             var engineTask = Task.Run(() => EngineClient.Start(root));
             await _web.EnsureCoreWebView2Async();
             _web.NavigateToString(LoadingHtml("窗口已打开，正在启动引擎…"));
@@ -64,11 +64,12 @@ internal sealed class MainForm : Form
             Log($"engine-started {sw.ElapsedMilliseconds}ms");
             _job = NativeJob.TryCreate();
             _job?.Assign(_engine.ProcessHandle);
-            var pong = _engine.Ping();
+            var project = Environment.GetEnvironmentVariable("FORGEHAND_PROJECT") ?? root;
+            _engine.Ping();
             Log($"engine-ready {sw.ElapsedMilliseconds}ms");
             _status.Text = $"窗口 {sw.ElapsedMilliseconds} ms · 引擎已就绪，正在打开工作台…";
-            var project = Environment.GetEnvironmentVariable("FORGEHAND_PROJECT") ?? root;
             var ui = _engine.StartUi(root, project);
+            Log($"ui-served {sw.ElapsedMilliseconds}ms");
             var url = ui.GetProperty("url").GetString() ?? "";
             var token = ui.GetProperty("token").GetString() ?? "";
             if (!string.IsNullOrEmpty(token))

@@ -28,7 +28,7 @@
 - **C# 负责启动和 UI**：.NET 壳可以先出窗口，再异步启动 Python；不再让 Python/PyInstaller 的一体包阻塞首屏。
 - **Python 保留 Agent 核心**：现有 945 项测试、RalphLoop、插件、工具调用都是资产，不在第一阶段重写。
 - **C++ 只做原生层**：进程树 Job Object、文件枚举/哈希、热路径；不把业务逻辑搬进 C++，降低维护风险。
-- **IPC 取代 HTTP 主通道**：C# 和 Python 用命名管道/JSON-RPC；现有 HTTP 工作台保留为兼容回退。
+- **IPC 取代 HTTP 主通道**：C# 和 Python 用命名管道/JSON-RPC；现有 HTTP 工作台保留为兼容回退。宿主已改为先建管道再启动 Python，stdio 仅作单测回退。
 
 ## 启动预算
 
@@ -39,9 +39,9 @@
 | Python 引擎 ready | < 1.2 s | 懒启动、延迟 import |
 | 首个任务可提交 | < 1.5 s | 引擎预热与宿主并行 |
 
-> 2026-12-12 Windows 实测（本机 selftest，3 次）：窗口日志点 0ms、引擎 ready 0.9–1.4s、WebView2 工作台 ready 2.0–2.4s。目标值仍未全部达到；后续继续压缩 Python `ui.start` 与 WebView2 初始化。
+> 2026-12-12 Windows 实测（本机 selftest，3 次）：窗口日志点 0ms、引擎 ready 0.9–1.3s、WebView2 工作台 ready 2.1–3.3s（冷启动波动）。目标值仍未全部达到；后续继续压缩 Python `ui.start` 与 WebView2 初始化。
 >
-> 本机已补 .NET 8 SDK + VS C++ 工具链；C++ DLL 和 C# 宿主均已编译通过，宿主能启动现有 Python UIServer 并在 WebView2 中加载。
+> 本机已补 .NET 8 SDK + VS C++ 工具链；C++ DLL 和 C# 宿主均已编译通过，宿主能启动现有 Python UIServer 并在 WebView2 中加载；Host↔Engine 已改走 Windows 命名管道，stdio 只作回退。
 
 ## 目录
 

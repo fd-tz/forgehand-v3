@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import io
 import json
 import os
 import sys
@@ -40,8 +41,19 @@ def handle(method: str, params: dict) -> dict:
     raise ValueError(f"unknown method: {method}")
 
 
+def _streams():
+    """C# 宿主优先用命名管道；没有管道时退回 stdin/stdout，便于单测。"""
+    name = os.environ.get("FORGEHAND_PIPE", "").strip()
+    if not name:
+        return sys.stdin, sys.stdout
+    raw = open(r"\\.\pipe" + "\\" + name, "r+b", buffering=0)
+    rw = io.TextIOWrapper(raw, encoding="utf-8", newline="\n", write_through=True)
+    return rw, rw
+
+
 def main() -> int:
-    for raw in sys.stdin:
+    source, sink = _streams()
+    for raw in source:
         line = raw.strip()
         if not line:
             continue
@@ -53,8 +65,8 @@ def main() -> int:
             reply = {"id": None, "ok": False,
                      "error": {"code": "bad_request",
                                "message": f"{type(exc).__name__}: {exc}"[:300]}}
-        sys.stdout.write(json.dumps(reply, ensure_ascii=False) + "\n")
-        sys.stdout.flush()
+        sink.write(json.dumps(reply, ensure_ascii=False) + "\n")
+        sink.flush()
         if reply.get("ok") and reply.get("result", {}).get("bye"):
             if _server is not None:
                 _server.stop()

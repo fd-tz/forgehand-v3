@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO.Pipes;
 using System.Text;
 using System.Text.Json;
 
@@ -7,29 +8,54 @@ namespace Forgehand.Host;
 internal sealed class EngineClient : IDisposable
 {
     private readonly Process _process;
+    private readonly NamedPipeServerStream _pipe;
+    private readonly StreamReader _reader;
+    private readonly StreamWriter _writer;
     private readonly object _gate = new();
     private long _nextId;
 
-    private EngineClient(Process process) => _process = process;
+    private EngineClient(Process process, NamedPipeServerStream pipe)
+    {
+        _process = process;
+        _pipe = pipe;
+        _reader = new StreamReader(pipe, new UTF8Encoding(false), false, 4096, leaveOpen: true);
+        _writer = new StreamWriter(pipe, new UTF8Encoding(false), 4096, leaveOpen: true)
+        {
+            AutoFlush = true,
+            NewLine = "\n",
+        };
+    }
 
     public static EngineClient Start(string projectRoot)
     {
         var python = Environment.GetEnvironmentVariable("FORGEHAND_PYTHON") ?? "python";
+        var pipeName = "forgehand-v3-" + Guid.NewGuid().ToString("N");
+        var pipe = new NamedPipeServerStream(
+            pipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
+            PipeOptions.Asynchronous);
         var psi = new ProcessStartInfo
         {
             FileName = python,
             Arguments = "-u -m v3.engine.bridge",
             WorkingDirectory = projectRoot,
             UseShellExecute = false,
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
+            RedirectStandardOutput = false,
             RedirectStandardError = true,
             CreateNoWindow = true,
-            StandardOutputEncoding = Encoding.UTF8,
             StandardErrorEncoding = Encoding.UTF8,
         };
+        psi.Environment["FORGEHAND_PIPE"] = pipeName;
         var process = Process.Start(psi) ?? throw new InvalidOperationException("无法启动 Python 引擎");
-        return new EngineClient(process);
+        var connect = pipe.WaitForConnectionAsync();
+        if (!connect.Wait(TimeSpan.FromSeconds(8)))
+        {
+            try { process.Kill(entireProcessTree: true); } catch { }
+            var detail = "";
+            try { detail = process.StandardError.ReadToEnd(); } catch { }
+            pipe.Dispose();
+            throw new TimeoutException("Python 引擎 8 秒内没有连接命名管道；stderr=" + detail);
+        }
+        return new EngineClient(process, pipe);
     }
 
     public IntPtr ProcessHandle => _process.Handle;
@@ -37,20 +63,26 @@ internal sealed class EngineClient : IDisposable
     public JsonElement Ping()
     {
         using var doc = Send("ping", new { });
-        return doc.RootElement.Clone();
+        return Unwrap(doc);
     }
 
     public JsonElement StartUi(string root, string project)
     {
         using var doc = Send("ui.start", new { root, project });
-        if (!doc.RootElement.GetProperty("ok").GetBoolean())
-            throw new InvalidOperationException(doc.RootElement.GetProperty("error").GetRawText());
-        return doc.RootElement.GetProperty("result").Clone();
+        return Unwrap(doc);
     }
 
     public void Shutdown()
     {
         try { Send("shutdown", new { }); } catch { /* 退出时忽略 */ }
+    }
+
+    private static JsonElement Unwrap(JsonDocument doc)
+    {
+        var root = doc.RootElement;
+        if (!root.GetProperty("ok").GetBoolean())
+            throw new InvalidOperationException(root.GetProperty("error").GetRawText());
+        return root.GetProperty("result").Clone();
     }
 
     private JsonDocument Send(string method, object parameters)
@@ -61,25 +93,25 @@ internal sealed class EngineClient : IDisposable
                 throw new InvalidOperationException("Python 引擎已退出");
             var id = ++_nextId;
             var request = JsonSerializer.Serialize(new { id, method, @params = parameters });
-            _process.StandardInput.WriteLine(request);
-            _process.StandardInput.Flush();
-            var deadline = DateTime.UtcNow.AddSeconds(3);
-            while (DateTime.UtcNow < deadline)
+            _writer.WriteLine(request);
+            while (true)
             {
-                var line = _process.StandardOutput.ReadLine();
+                var line = _reader.ReadLine();
                 if (line is null) throw new InvalidOperationException("Python 引擎无响应");
                 using var doc = JsonDocument.Parse(line);
                 if (doc.RootElement.TryGetProperty("event", out _)) continue;
                 if (doc.RootElement.TryGetProperty("id", out var got) && got.GetInt64() == id)
                     return JsonDocument.Parse(line);
             }
-            throw new TimeoutException("Python 引擎 3 秒未响应");
         }
     }
 
     public void Dispose()
     {
         try { if (!_process.HasExited) _process.Kill(entireProcessTree: true); } catch { }
+        _reader.Dispose();
+        _writer.Dispose();
+        _pipe.Dispose();
         _process.Dispose();
     }
 }
