@@ -27,10 +27,9 @@ from . import (balance, capabilities, chat_api, desktop_notify, editor_api, even
                 preflight,
                 artifacts, picker, plugins_api, pycompletion, replay, resources, autopilot,
                 runner, samples, ui_settings, versions)
-from .diagnose import diagnose
-from .loop import RalphLoop
 from .tasks import Task, TaskStore, clean_rework_title as _clean_title
 from .webui_page import PAGE
+RalphLoop = None  # lazy: 首次运行任务时再导入
 MAX_REWORK_PER_LINEAGE = 3
 SKIP_DIRS = {".git", "__pycache__", ".pytest_cache", ".ruff_cache",
              ".mypy_cache", "node_modules", ".venv", "venv", ".agent_cache"}
@@ -433,6 +432,7 @@ class UIServer:
             self.control.set_paused(False)
             self.control.set_stopped(False)
             key = cfgmod.get_api_key()
+            RalphLoop = globals().get("RalphLoop") or __import__("src.harness.loop", fromlist=["RalphLoop"]).RalphLoop
             conf = json.loads(json.dumps(self.config))
             conf["workspace"] = str(self.project)
             conf["workspace_direct"] = True
@@ -483,6 +483,7 @@ class UIServer:
                                    else [t for t in loop.tasks.tasks if t.status == "blocked"])
                         for task in stopped:
                             if task and task.status == "blocked":
+                                from .diagnose import diagnose
                                 info = diagnose(task)
                                 if task.can_resume:
                                     tid = task.id

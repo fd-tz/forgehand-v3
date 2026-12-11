@@ -11,6 +11,7 @@ import json
 import os
 import sys
 import threading
+import time
 from pathlib import Path
 
 PROTOCOL = 1
@@ -18,6 +19,46 @@ _server = None
 _warm_started = False
 _warm_ready = threading.Event()
 _warm_error = ""
+_sink = None
+_sink_lock = threading.Lock()
+_event_thread = None
+_event_stop = threading.Event()
+
+
+def _emit(event: str, data: dict) -> None:
+    global _sink
+    sink = _sink
+    if sink is None:
+        return
+    line = json.dumps({"event": event, "data": data}, ensure_ascii=False)
+    try:
+        with _sink_lock:
+            sink.write(line + "\n")
+            sink.flush()
+    except (OSError, ValueError):
+        _event_stop.set()
+
+
+def _start_event_pump(server) -> None:
+    global _event_thread
+    if _event_thread is not None:
+        return
+    _event_stop.clear()
+
+    def pump() -> None:
+        after = 0.0
+        while not _event_stop.is_set():
+            try:
+                rows = server.logs(after)
+                for row in rows:
+                    after = max(after, float(row.get("ts", 0) or 0))
+                    _emit("log", row)
+            except Exception:  # noqa: BLE001 —— 日志读取失败不能打断任务
+                pass
+            time.sleep(0.4)
+
+    _event_thread = threading.Thread(target=pump, name="event-pump", daemon=True)
+    _event_thread.start()
 
 
 def _build_server(root: Path, project: Path):
@@ -66,9 +107,18 @@ def handle(method: str, params: dict) -> dict:
             root = Path(params.get("root") or os.getcwd()).resolve()
             project = Path(params.get("project") or root).resolve()
             _server = _build_server(root, project)
+        _start_event_pump(_server)
+        _emit("ui.ready", {"url": _server.url})
         return {"url": _server.url, "token": _server.auth_token,
                 "auth_required": bool(_server.auth_required), "pid": os.getpid()}
+    if method == "project.open":
+        if _server is None:
+            raise RuntimeError("工作台尚未启动")
+        target = _server.set_project(str(params.get("path") or ""))
+        _emit("project.opened", {"project": str(target)})
+        return {"project": str(target)}
     if method == "ui.stop" and _server is not None:
+        _event_stop.set()
         _server.stop()
         return {"stopped": True}
     if method == "shutdown":
@@ -88,7 +138,9 @@ def _streams():
 
 def main() -> int:
     _maybe_warm()
-    source, sink = _streams()
+    global _sink
+    source, _sink = _streams()
+    sink = _sink
     for raw in source:
         line = raw.strip()
         if not line:
@@ -104,6 +156,7 @@ def main() -> int:
         sink.write(json.dumps(reply, ensure_ascii=False) + "\n")
         sink.flush()
         if reply.get("ok") and reply.get("result", {}).get("bye"):
+            _event_stop.set()
             if _server is not None:
                 _server.stop()
             break

@@ -8,6 +8,12 @@ namespace Forgehand.Host;
 internal sealed class MainForm : Form
 {
     private readonly WebView2 _web = new() { Dock = DockStyle.Fill };
+    private readonly MenuStrip _menu = new()
+    {
+        BackColor = Color.FromArgb(24, 29, 34),
+        ForeColor = Color.FromArgb(207, 233, 221),
+        RenderMode = ToolStripRenderMode.System,
+    };
     private readonly Label _boot = new()
     {
         Dock = DockStyle.Fill,
@@ -43,8 +49,17 @@ internal sealed class MainForm : Form
         LoadWindowState();
         BackColor = Color.FromArgb(18, 22, 26);
         _web.DefaultBackgroundColor = Color.FromArgb(18, 22, 26);
+        var projectMenu = new ToolStripMenuItem("项目");
+        var openItem = new ToolStripMenuItem("打开项目…");
+        openItem.Click += async (_, _) => await OpenProjectAsync();
+        projectMenu.DropDownItems.Add(openItem);
+        var rescanItem = new ToolStripMenuItem("重新扫描");
+        rescanItem.Click += (_, _) => ScanProject();
+        projectMenu.DropDownItems.Add(rescanItem);
+        _menu.Items.Add(projectMenu);
         Controls.Add(_web);
         Controls.Add(_status);
+        Controls.Add(_menu);
         Controls.Add(_boot);
         _boot.BringToFront();
         Shown += async (_, _) => await StartAsync();
@@ -67,6 +82,11 @@ internal sealed class MainForm : Form
             _status.Text = $"窗口 {sw.ElapsedMilliseconds} ms · 启动 Python 引擎…";
             _engine = await engineTask;
             _engine.ErrorLine += line => Log("engine-stderr " + line);
+            _engine.EventReceived += ev =>
+            {
+                var name = ev.TryGetProperty("event", out var e) ? e.GetString() : "?";
+                Log("engine-event " + name);
+            };
             Log($"engine-started {sw.ElapsedMilliseconds}ms");
             _job = NativeJob.TryCreate();
             var assigned = _job?.Assign(_engine.ProcessHandle) ?? false;
@@ -111,6 +131,46 @@ internal sealed class MainForm : Form
             _status.Text = "引擎启动失败：" + ex.Message;
             _web.NavigateToString(LoadingHtml("引擎未就绪。窗口仍可用，检查 Python 后重试。\n" + ex.Message));
         }
+    }
+
+    private async Task OpenProjectAsync()
+    {
+        if (_engine is null) return;
+        using var dialog = new FolderBrowserDialog
+        {
+            Description = "选择项目根目录",
+            UseDescriptionForTitle = true,
+            ShowNewFolderButton = false,
+        };
+        if (dialog.ShowDialog(this) != DialogResult.OK) return;
+        try
+        {
+            var result = _engine.OpenProject(dialog.SelectedPath);
+            var project = result.TryGetProperty("project", out var p)
+                ? p.GetString() ?? dialog.SelectedPath : dialog.SelectedPath;
+            _status.Text = "已切换项目，正在重载工作台…";
+            _web.CoreWebView2?.Reload();
+            _ = Task.Run(() =>
+            {
+                var files = NativeFs.CountFiles(project);
+                try { BeginInvoke(() => _status.Text = $"项目已打开 · {files} 个文件"); } catch { }
+            });
+        }
+        catch (Exception exc)
+        {
+            MessageBox.Show(this, "打开项目失败：" + exc.Message, "Forgehand · 锻匠",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+    }
+
+    private void ScanProject()
+    {
+        var project = Environment.GetEnvironmentVariable("FORGEHAND_PROJECT") ?? FindProjectRoot();
+        _ = Task.Run(() =>
+        {
+            var files = NativeFs.CountFiles(project);
+            try { BeginInvoke(() => _status.Text = $"项目扫描完成 · {files} 个文件"); } catch { }
+        });
     }
 
     private void LoadWindowState()

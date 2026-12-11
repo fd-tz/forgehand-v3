@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO.Pipes;
 using System.Text;
@@ -12,9 +13,12 @@ internal sealed class EngineClient : IDisposable
     private readonly StreamReader _reader;
     private readonly StreamWriter _writer;
     private readonly object _gate = new();
+    private readonly ConcurrentDictionary<long, TaskCompletionSource<JsonElement>> _pending = new();
+    private readonly Task _readerTask;
     private long _nextId;
 
     public event Action<string>? ErrorLine;
+    public event Action<JsonElement>? EventReceived;
 
     private EngineClient(Process process, NamedPipeServerStream pipe)
     {
@@ -26,6 +30,7 @@ internal sealed class EngineClient : IDisposable
             AutoFlush = true,
             NewLine = "\n",
         };
+        _readerTask = Task.Run(ReadLoop);
     }
 
     public static EngineClient Start(string projectRoot, string project)
@@ -88,6 +93,12 @@ internal sealed class EngineClient : IDisposable
         return Unwrap(doc);
     }
 
+    public JsonElement OpenProject(string path)
+    {
+        using var doc = Send("project.open", new { path });
+        return Unwrap(doc);
+    }
+
     public void Shutdown()
     {
         try { Send("shutdown", new { }); } catch { /* 退出时忽略 */ }
@@ -101,6 +112,51 @@ internal sealed class EngineClient : IDisposable
         return root.GetProperty("result").Clone();
     }
 
+    private void ReadLoop()
+    {
+        try
+        {
+            while (true)
+            {
+                var line = _reader.ReadLine();
+                if (line is null) break;
+                JsonElement element;
+                try
+                {
+                    using var doc = JsonDocument.Parse(line);
+                    element = doc.RootElement.Clone();
+                }
+                catch (JsonException)
+                {
+                    continue;
+                }
+                if (element.TryGetProperty("event", out _))
+                {
+                    EventReceived?.Invoke(element);
+                    continue;
+                }
+                if (element.TryGetProperty("id", out var idElement) &&
+                    idElement.TryGetInt64(out var id) &&
+                    _pending.TryRemove(id, out var pending))
+                {
+                    pending.TrySetResult(element);
+                }
+            }
+        }
+        catch (Exception exc)
+        {
+            ErrorLine?.Invoke($"{typeName(exc)}: {exc.Message}");
+        }
+        finally
+        {
+            foreach (var id in _pending.Keys)
+                if (_pending.TryRemove(id, out var pending))
+                    pending.TrySetException(new InvalidOperationException("Python 引擎断开"));
+        }
+    }
+
+    private static string typeName(Exception exc) => exc.GetType().Name;
+
     private JsonDocument Send(string method, object parameters)
     {
         lock (_gate)
@@ -108,17 +164,19 @@ internal sealed class EngineClient : IDisposable
             if (_process.HasExited)
                 throw new InvalidOperationException("Python 引擎已退出");
             var id = ++_nextId;
+            var tcs = new TaskCompletionSource<JsonElement>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+            if (!_pending.TryAdd(id, tcs))
+                throw new InvalidOperationException("请求 ID 冲突");
             var request = JsonSerializer.Serialize(new { id, method, @params = parameters });
             _writer.WriteLine(request);
-            while (true)
+            if (!tcs.Task.Wait(TimeSpan.FromSeconds(30)))
             {
-                var line = _reader.ReadLine();
-                if (line is null) throw new InvalidOperationException("Python 引擎无响应");
-                using var doc = JsonDocument.Parse(line);
-                if (doc.RootElement.TryGetProperty("event", out _)) continue;
-                if (doc.RootElement.TryGetProperty("id", out var got) && got.GetInt64() == id)
-                    return JsonDocument.Parse(line);
+                _pending.TryRemove(id, out _);
+                throw new TimeoutException($"Python 引擎 30 秒未响应：{method}");
             }
+            var result = tcs.Task.Result;
+            return JsonDocument.Parse(result.GetRawText());
         }
     }
 
