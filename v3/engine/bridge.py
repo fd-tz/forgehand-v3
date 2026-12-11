@@ -1,7 +1,8 @@
-"""Forgehand v3 engine bridge (skeleton).
+"""Forgehand v3 engine bridge.
 
-只处理 ping/version/shutdown；不导入 RalphLoop，保证宿主首屏不被 Python
-重模块阻塞。后续把现有 UIServer / 任务 API 接到同名方法上。
+传输：Windows 命名管道（C# 建服务端），无管道时回退 stdin/stdout。
+启动策略：宿主带 FORGEHAND_WARM_UI=1 时，引擎进程一启动就在后台预热
+UIServer，把 webui 导入与 WebView2 初始化并行，而不是等 ping 完再导入。
 """
 from __future__ import annotations
 
@@ -9,13 +10,47 @@ import io
 import json
 import os
 import sys
+import threading
 from pathlib import Path
 
 PROTOCOL = 1
 _server = None
+_warm_started = False
+_warm_ready = threading.Event()
+_warm_error = ""
+
+
+def _build_server(root: Path, project: Path):
+    from src.core import config
+    from src.harness import webui
+
+    cfg = config.load_config(root / "config.json")
+    server = webui.UIServer(root, cfg, project=project, port=8787)
+    server.start()
+    return server
+
+
+def _warm() -> None:
+    global _server, _warm_error
+    try:
+        root = Path(os.environ.get("FORGEHAND_ROOT") or os.getcwd()).resolve()
+        project = Path(os.environ.get("FORGEHAND_PROJECT") or root).resolve()
+        _server = _build_server(root, project)
+    except Exception as exc:  # noqa: BLE001
+        _warm_error = f"{type(exc).__name__}: {exc}"[:500]
+    finally:
+        _warm_ready.set()
+
+
+def _maybe_warm() -> None:
+    global _warm_started
+    if os.environ.get("FORGEHAND_WARM_UI") == "1":
+        _warm_started = True
+        threading.Thread(target=_warm, name="ui-warmup", daemon=True).start()
 
 
 def handle(method: str, params: dict) -> dict:
+    global _server
     if method == "ping":
         return {"pong": True, "pid": os.getpid()}
     if method == "version":
@@ -23,15 +58,15 @@ def handle(method: str, params: dict) -> dict:
     if method == "state":
         return {"tasks": [], "ready": False, "note": "bridge skeleton"}
     if method == "ui.start":
-        global _server
-        from src.core import config
-        from src.harness import webui
-        root = Path(params.get("root") or os.getcwd()).resolve()
-        project = Path(params.get("project") or root).resolve()
-        cfg = config.load_config(root / "config.json")
-        _server = webui.UIServer(root, cfg, project=project, port=8787)
-        url = _server.start()
-        return {"url": url, "token": _server.auth_token,
+        if _warm_started:
+            _warm_ready.wait(15)
+            if _server is None:
+                raise RuntimeError("UI 预热失败：" + (_warm_error or "unknown"))
+        else:
+            root = Path(params.get("root") or os.getcwd()).resolve()
+            project = Path(params.get("project") or root).resolve()
+            _server = _build_server(root, project)
+        return {"url": _server.url, "token": _server.auth_token,
                 "auth_required": bool(_server.auth_required), "pid": os.getpid()}
     if method == "ui.stop" and _server is not None:
         _server.stop()
@@ -52,6 +87,7 @@ def _streams():
 
 
 def main() -> int:
+    _maybe_warm()
     source, sink = _streams()
     for raw in source:
         line = raw.strip()

@@ -55,7 +55,8 @@ internal sealed class MainForm : Form
         {
             var root = FindProjectRoot();
             // 引擎与 WebView2 并行启动；UI 服务在引擎就绪后再开，避免抢 WebView2 初始化。
-            var engineTask = Task.Run(() => EngineClient.Start(root));
+            var project = Environment.GetEnvironmentVariable("FORGEHAND_PROJECT") ?? root;
+            var engineTask = Task.Run(() => EngineClient.Start(root, project));
             await _web.EnsureCoreWebView2Async();
             _web.NavigateToString(LoadingHtml("窗口已打开，正在启动引擎…"));
             _boot.Visible = false;
@@ -63,8 +64,8 @@ internal sealed class MainForm : Form
             _engine = await engineTask;
             Log($"engine-started {sw.ElapsedMilliseconds}ms");
             _job = NativeJob.TryCreate();
-            _job?.Assign(_engine.ProcessHandle);
-            var project = Environment.GetEnvironmentVariable("FORGEHAND_PROJECT") ?? root;
+            var assigned = _job?.Assign(_engine.ProcessHandle) ?? false;
+            Log($"native-job {(assigned ? "assigned" : "unavailable")}");
             _engine.Ping();
             Log($"engine-ready {sw.ElapsedMilliseconds}ms");
             _status.Text = $"窗口 {sw.ElapsedMilliseconds} ms · 引擎已就绪，正在打开工作台…";

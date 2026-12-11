@@ -26,7 +26,7 @@ internal sealed class EngineClient : IDisposable
         };
     }
 
-    public static EngineClient Start(string projectRoot)
+    public static EngineClient Start(string projectRoot, string project)
     {
         var python = Environment.GetEnvironmentVariable("FORGEHAND_PYTHON") ?? "python";
         var pipeName = "forgehand-v3-" + Guid.NewGuid().ToString("N");
@@ -45,6 +45,9 @@ internal sealed class EngineClient : IDisposable
             StandardErrorEncoding = Encoding.UTF8,
         };
         psi.Environment["FORGEHAND_PIPE"] = pipeName;
+        psi.Environment["FORGEHAND_WARM_UI"] = "1";
+        psi.Environment["FORGEHAND_ROOT"] = projectRoot;
+        psi.Environment["FORGEHAND_PROJECT"] = project;
         var process = Process.Start(psi) ?? throw new InvalidOperationException("无法启动 Python 引擎");
         var connect = pipe.WaitForConnectionAsync();
         if (!connect.Wait(TimeSpan.FromSeconds(8)))
