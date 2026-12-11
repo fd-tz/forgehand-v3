@@ -14,6 +14,8 @@ internal sealed class EngineClient : IDisposable
     private readonly object _gate = new();
     private long _nextId;
 
+    public event Action<string>? ErrorLine;
+
     private EngineClient(Process process, NamedPipeServerStream pipe)
     {
         _process = process;
@@ -49,6 +51,12 @@ internal sealed class EngineClient : IDisposable
         psi.Environment["FORGEHAND_ROOT"] = projectRoot;
         psi.Environment["FORGEHAND_PROJECT"] = project;
         var process = Process.Start(psi) ?? throw new InvalidOperationException("无法启动 Python 引擎");
+        process.ErrorDataReceived += (_, args) =>
+        {
+            if (!string.IsNullOrWhiteSpace(args.Data))
+                Console.Error.WriteLine("[engine] " + args.Data);
+        };
+        process.BeginErrorReadLine();
         var connect = pipe.WaitForConnectionAsync();
         if (!connect.Wait(TimeSpan.FromSeconds(8)))
         {
@@ -58,7 +66,12 @@ internal sealed class EngineClient : IDisposable
             pipe.Dispose();
             throw new TimeoutException("Python 引擎 8 秒内没有连接命名管道；stderr=" + detail);
         }
-        return new EngineClient(process, pipe);
+        var client = new EngineClient(process, pipe);
+        process.ErrorDataReceived += (_, args) =>
+        {
+            if (!string.IsNullOrWhiteSpace(args.Data)) client.ErrorLine?.Invoke(args.Data);
+        };
+        return client;
     }
 
     public IntPtr ProcessHandle => _process.Handle;

@@ -62,6 +62,7 @@ internal sealed class MainForm : Form
             _boot.Visible = false;
             _status.Text = $"窗口 {sw.ElapsedMilliseconds} ms · 启动 Python 引擎…";
             _engine = await engineTask;
+            _engine.ErrorLine += line => Log("engine-stderr " + line);
             Log($"engine-started {sw.ElapsedMilliseconds}ms");
             _job = NativeJob.TryCreate();
             var assigned = _job?.Assign(_engine.ProcessHandle) ?? false;
