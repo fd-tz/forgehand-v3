@@ -4,14 +4,16 @@ import zipfile
 
 from src.harness import plugin_manager
 
+FIXTURES = Path(__file__).resolve().parent / "fixtures" / "plugins"
+
 
 def test_signed_sample_is_official(tmp_path):
-    info = plugin_manager.inspect(tmp_path, "dist/plugins/python-snippets.zip")
+    info = plugin_manager.inspect(tmp_path, str(FIXTURES / "python-snippets.zip"))
     assert info["official"] is True
 
 
 def test_unsigned_sample_is_third_party(tmp_path):
-    src = Path("dist/plugins/python-snippets.zip")
+    src = FIXTURES / "python-snippets.zip"
     unsigned = tmp_path / "unsigned.zip"
     with zipfile.ZipFile(src) as zin, zipfile.ZipFile(unsigned, "w") as zout:
         for item in zin.infolist():
@@ -22,7 +24,7 @@ def test_unsigned_sample_is_third_party(tmp_path):
 
 
 def test_tampered_signature_is_rejected(tmp_path):
-    src = Path("dist/plugins/python-snippets.zip")
+    src = FIXTURES / "python-snippets.zip"
     bad = tmp_path / "bad.zip"
     with zipfile.ZipFile(src) as zin, zipfile.ZipFile(bad, "w") as zout:
         for item in zin.infolist():

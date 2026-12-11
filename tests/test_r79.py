@@ -3,9 +3,11 @@ from pathlib import Path
 
 from src.harness import plugin_manager
 
+FIXTURES = Path(__file__).resolve().parent / "fixtures" / "plugins"
+
 
 def test_inspect_and_install_sample(tmp_path):
-    sample = Path("dist/plugins/python-snippets.zip")
+    sample = FIXTURES / "python-snippets.zip"
     assert sample.is_file()
     info = plugin_manager.inspect(tmp_path, str(sample))
     assert info["manifest"]["id"] == "forgehand.samples.python"
