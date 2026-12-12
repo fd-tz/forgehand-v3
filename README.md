@@ -15,7 +15,7 @@
 | | 稳定版 | 测试版（当前仓库） |
 |---|---|---|
 | 仓库 | [fd-tz/forgehand](https://github.com/fd-tz/forgehand) | **fd-tz/forgehand-v3** |
-| 最新版本 | `v2.4.3` | `v3.0.0-dev.5` |
+| 最新版本 | `v2.4.3` | `v3.0.0-dev.6` |
 | 适合 | 日常使用、正式项目 | 尝鲜、测试、反馈问题 |
 | 稳定性 | 稳定 | **较差，可能崩溃/任务失败** |
 | 新架构 | Python | C# + C++ + Python |
@@ -24,7 +24,7 @@
 
 **稳定版直达：** [下载 v2.4.3](https://github.com/fd-tz/forgehand/releases/tag/v2.4.3)
 
-**测试版直达：** [下载 v3.0.0-dev.5](https://github.com/fd-tz/forgehand-v3/releases/tag/v3.0.0-dev.5)
+**测试版直达：** [下载 v3.0.0-dev.6](https://github.com/fd-tz/forgehand-v3/releases/tag/v3.0.0-dev.6)
 
 ---
 
@@ -72,8 +72,8 @@
 
 ### Windows 安装版
 
-1. 打开 [最新测试版 Release](https://github.com/fd-tz/forgehand-v3/releases/tag/v3.0.0-dev.5)；
-2. 下载 `Forgehand-v3.0.0-dev.5-Setup.exe`，或使用 Portable ZIP；
+1. 打开 [最新测试版 Release](https://github.com/fd-tz/forgehand-v3/releases/tag/v3.0.0-dev.6)；
+2. 下载 `Forgehand-v3.0.0-dev.6-Setup.exe`，或使用 Portable ZIP；
 3. 安装包未签名，SmartScreen 可能提示未知发布者；请先核对 Release 页大小/哈希；
 4. 启动后填入自己的模型 API Key。
 
@@ -103,7 +103,7 @@ Windows 宿主构建需要 .NET 8 SDK + MSVC；发布脚本在 `v3/`。
 - Windows 安装包静默安装 + selftest 通过
 - GitHub Actions 通过
 
-这些数字对应 `v3.0.0-dev.5`，不保证后续测试版不变。
+这些数字对应 `v3.0.0-dev.6`，不保证后续测试版不变。
 
 ---
 
