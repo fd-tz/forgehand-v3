@@ -198,6 +198,46 @@ def _run_unix(cmd: list[str], cwd: Path, cpu_seconds: int, memory_mb: int,
     return _finalize(stdout, stderr, code, timed_out, max_output_chars, "rlimit")
 
 
+
+def _unwrap_venv_python(cmd: list[str], env: dict[str, str]) -> tuple[list[str], dict[str, str]]:
+    """Windows venv 的 python.exe 是启动器，真正的解释器是它的子进程。
+
+    Job Object 只能约束被分配的那个进程；如果直接跑 venv 启动器，内存上限会
+    落在启动器上，真正的 base Python 子进程不受限。这里改用 base 解释器，
+    并把 venv 的 site-packages / VIRTUAL_ENV 注入环境，语义仍是 venv。
+    """
+    if not IS_WINDOWS or not cmd:
+        return cmd, env
+    exe = Path(str(cmd[0]))
+    if exe.name.lower() not in ("python.exe", "python"):
+        return cmd, env
+    venv = exe.parent.parent
+    cfg = venv / "pyvenv.cfg"
+    if not cfg.is_file():
+        return cmd, env
+    home = ""
+    try:
+        for line in cfg.read_text(encoding="utf-8", errors="replace").splitlines():
+            key, _, value = line.partition("=")
+            if key.strip().lower() == "home":
+                home = value.strip()
+                break
+    except OSError:
+        return cmd, env
+    base = Path(home) / "python.exe" if home else None
+    if not home or base is None or not base.is_file():
+        return cmd, env
+    site = venv / "Lib" / "site-packages"
+    out = dict(env)
+    out["VIRTUAL_ENV"] = str(venv)
+    out.pop("PYTHONHOME", None)
+    out["PYTHONNOUSERSITE"] = "1"
+    old_path = out.get("PATH") or os.environ.get("PATH", "")
+    out["PATH"] = str(venv / "Scripts") + os.pathsep + old_path if old_path else str(venv / "Scripts")
+    old_py = out.get("PYTHONPATH") or ""
+    out["PYTHONPATH"] = os.pathsep.join([x for x in (str(site), old_py) if x])
+    return [str(base)] + list(cmd[1:]), out
+
 def _run_windows_job(cmd: list[str], cwd: Path, cpu_seconds: int, memory_mb: int,
                      max_processes: int, timeout: int, max_output_chars: int,
                      env: dict[str, str] | None = None) -> CommandResult | None:
@@ -316,6 +356,7 @@ def run_command(
     check_platform()
 
     cmd = list(cmd)
+    cmd, env = _unwrap_venv_python(cmd, env)
     if cmd and runtime.is_frozen():
         try:
             cmd = runtime.translate_python(cmd, project=Path(cwd))

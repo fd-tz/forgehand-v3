@@ -96,7 +96,7 @@ Windows 宿主构建需要 .NET 8 SDK + MSVC；发布脚本在 `v3/`。
 
 ## 验证
 
-- Windows：`pytest tests -q` → **945 passed**
+- Windows：`pytest tests -q` → **945 项测试全部通过**
 - v3：`pytest v3/tests -q` → **7 passed**
 - Linux 沙盒：**954 passed / 0 failed / 7 skipped**
 - C++ / C# 编译通过
@@ -122,6 +122,7 @@ Windows 宿主构建需要 .NET 8 SDK + MSVC；发布脚本在 `v3/`。
 
 - [v3 技术说明](v3/README.md)
 - [最终验证记录](v3/FINAL_VERIFICATION.md)
+- 文档里的代码片段从源码自动抽取，单段超 60 行会截断
 - [宿主 ↔ 引擎协议](v3/protocol.md)
 - [插件说明](src/ui/plugins/PLUGIN_GUIDE.md)
 
