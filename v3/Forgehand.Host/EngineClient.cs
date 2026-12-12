@@ -1,8 +1,13 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO.Pipes;
+using System.Runtime.InteropServices;
+using System.Security.AccessControl;
+using System.Security.Cryptography;
+using System.Security.Principal;
 using System.Text;
 using System.Text.Json;
+using Microsoft.Win32.SafeHandles;
 
 namespace Forgehand.Host;
 
@@ -20,10 +25,13 @@ internal sealed class EngineClient : IDisposable
     public event Action<string>? ErrorLine;
     public event Action<JsonElement>? EventReceived;
 
-    private EngineClient(Process process, NamedPipeServerStream pipe)
+    public string UiToken { get; }
+
+    private EngineClient(Process process, NamedPipeServerStream pipe, string uiToken)
     {
         _process = process;
         _pipe = pipe;
+        UiToken = uiToken;
         _reader = new StreamReader(pipe, new UTF8Encoding(false), false, 4096, leaveOpen: true);
         _writer = new StreamWriter(pipe, new UTF8Encoding(false), 4096, leaveOpen: true)
         {
@@ -39,9 +47,9 @@ internal sealed class EngineClient : IDisposable
             ?? BundledPython(projectRoot)
             ?? "python";
         var pipeName = "forgehand-v3-" + Guid.NewGuid().ToString("N");
-        var pipe = new NamedPipeServerStream(
-            pipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
-            PipeOptions.Asynchronous);
+        var uiToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))
+            .TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        var pipe = CreateRestrictedPipe(pipeName);
         var psi = new ProcessStartInfo
         {
             FileName = python,
@@ -54,6 +62,7 @@ internal sealed class EngineClient : IDisposable
             StandardErrorEncoding = Encoding.UTF8,
         };
         psi.Environment["FORGEHAND_PIPE"] = pipeName;
+        psi.Environment["FORGEHAND_UI_TOKEN"] = uiToken;
         psi.Environment["FORGEHAND_WARM_UI"] = "1";
         psi.Environment["FORGEHAND_ROOT"] = projectRoot;
         psi.Environment["FORGEHAND_PROJECT"] = project;
@@ -64,21 +73,63 @@ internal sealed class EngineClient : IDisposable
                 Console.Error.WriteLine("[engine] " + args.Data);
         };
         process.BeginErrorReadLine();
+        var deadline = DateTime.UtcNow.AddSeconds(8);
         var connect = pipe.WaitForConnectionAsync();
-        if (!connect.Wait(TimeSpan.FromSeconds(8)))
+        while (true)
         {
-            try { process.Kill(entireProcessTree: true); } catch { }
-            var detail = "";
-            try { detail = process.StandardError.ReadToEnd(); } catch { }
-            pipe.Dispose();
-            throw new TimeoutException("Python 引擎 8 秒内没有连接命名管道；stderr=" + detail);
+            var remaining = deadline - DateTime.UtcNow;
+            if (remaining <= TimeSpan.Zero || !connect.Wait(remaining))
+            {
+                try { process.Kill(entireProcessTree: true); } catch { }
+                var detail = "";
+                try { detail = process.StandardError.ReadToEnd(); } catch { }
+                pipe.Dispose();
+                throw new TimeoutException("Python 引擎 8 秒内没有连接命名管道；stderr=" + detail);
+            }
+            if (IsEngineClient(pipe, process.Id)) break;
+            // 同用户的其他进程可能先抢到连接；拒绝并继续等真正的引擎。
+            try { pipe.Disconnect(); } catch { }
+            connect = pipe.WaitForConnectionAsync();
         }
-        var client = new EngineClient(process, pipe);
+        var client = new EngineClient(process, pipe, uiToken);
         process.ErrorDataReceived += (_, args) =>
         {
             if (!string.IsNullOrWhiteSpace(args.Data)) client.ErrorLine?.Invoke(args.Data);
         };
         return client;
+    }
+
+    private static NamedPipeServerStream CreateRestrictedPipe(string name)
+    {
+        var security = new PipeSecurity();
+        var user = WindowsIdentity.GetCurrent().User;
+        if (user is not null)
+            security.AddAccessRule(new PipeAccessRule(
+                user, PipeAccessRights.FullControl, AccessControlType.Allow));
+        security.AddAccessRule(new PipeAccessRule(
+            new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null),
+            PipeAccessRights.FullControl, AccessControlType.Allow));
+        return NamedPipeServerStreamAcl.Create(
+            name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
+            PipeOptions.Asynchronous, 0, 0, security);
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool GetNamedPipeClientProcessId(
+        SafePipeHandle hNamedPipe, out uint clientProcessId);
+
+    private static bool IsEngineClient(NamedPipeServerStream pipe, int expectedPid)
+    {
+        try
+        {
+            if (!GetNamedPipeClientProcessId(pipe.SafePipeHandle, out var pid))
+                return false;
+            return pid == (uint)expectedPid;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private static string? BundledPython(string root)

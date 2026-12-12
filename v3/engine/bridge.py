@@ -66,7 +66,8 @@ def _build_server(root: Path, project: Path):
     from src.harness import webui
 
     cfg = config.load_config(root / "config.json")
-    server = webui.UIServer(root, cfg, project=project, port=8787)
+    token = os.environ.get("FORGEHAND_UI_TOKEN", "").strip()
+    server = webui.UIServer(root, cfg, project=project, port=8787, auth_token=token)
     server.start()
     return server
 
@@ -109,7 +110,7 @@ def handle(method: str, params: dict) -> dict:
             _server = _build_server(root, project)
         _start_event_pump(_server)
         _emit("ui.ready", {"url": _server.url})
-        return {"url": _server.url, "token": _server.auth_token,
+        return {"url": _server.url,
                 "auth_required": bool(_server.auth_required), "pid": os.getpid()}
     if method == "project.open":
         if _server is None:
@@ -136,12 +137,34 @@ def _streams():
     return rw, rw
 
 
+MAX_LINE = 512 * 1024
+
+
+def _drain_line(source) -> None:
+    """丢掉超长行的剩余部分，避免下一行被截断成半条请求。"""
+    while True:
+        chunk = source.readline(65536)
+        if not chunk or chunk.endswith("\n"):
+            return
+
+
 def main() -> int:
     _maybe_warm()
     global _sink
     source, _sink = _streams()
     sink = _sink
-    for raw in source:
+    while True:
+        raw = source.readline(MAX_LINE + 1)
+        if not raw:
+            break
+        if len(raw) > MAX_LINE:
+            if not raw.endswith("\n"):
+                _drain_line(source)
+            reply = {"id": None, "ok": False,
+                     "error": {"code": "line_too_long", "message": "line too long"}}
+            sink.write(json.dumps(reply, ensure_ascii=False) + "\n")
+            sink.flush()
+            continue
         line = raw.strip()
         if not line:
             continue
@@ -149,10 +172,9 @@ def main() -> int:
             msg = json.loads(line)
             result = handle(str(msg.get("method", "")), msg.get("params") or {})
             reply = {"id": msg.get("id"), "ok": True, "result": result}
-        except Exception as exc:  # noqa: BLE001
+        except Exception:  # noqa: BLE001 —— 错误码足够，不把方法名/路径回显给客户端
             reply = {"id": None, "ok": False,
-                     "error": {"code": "bad_request",
-                               "message": f"{type(exc).__name__}: {exc}"[:300]}}
+                     "error": {"code": "bad_request", "message": "bad request"}}
         sink.write(json.dumps(reply, ensure_ascii=False) + "\n")
         sink.flush()
         if reply.get("ok") and reply.get("result", {}).get("bye"):

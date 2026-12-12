@@ -14,6 +14,7 @@ if not exe.is_file():
     raise SystemExit(2)
 
 env = dict(os.environ,
+           FORGEHAND_PYTHON=sys.executable,
            FORGEHAND_ROOT=str(root),
            FORGEHAND_PROJECT=str(root),
            FORGEHAND_SELFTEST="1")

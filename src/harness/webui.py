@@ -39,7 +39,8 @@ LARGE_DOC = 1_500_000
 class UIServer:
     """Web UI 的状态与 API 实现。"""
     def __init__(self, root: Path, config: dict[str, Any],
-                 project: Path | None = None, port: int = 8787) -> None:
+                 project: Path | None = None, port: int = 8787,
+                 auth_token: str = "") -> None:
         self.root = Path(root).resolve()
         self.config = config
         # 相对 workspace 必须相对**应用根**解析：双击启动时工作目录可能是
@@ -50,7 +51,7 @@ class UIServer:
         if not raw_project.is_absolute():
             raw_project = self.root / raw_project
         self.project = raw_project.resolve()
-        self.auth_token = webauth.new_token()
+        self.auth_token = str(auth_token or webauth.new_token())
         # FH-02: 正常 --ui（8787）和打包版强制鉴权；port=0 仅供测试。
         self.auth_required = bool(config.get("ui", {}).get("auth", True) and (getattr(sys, "frozen", False) or port != 0))
         self.port = port; self.lock = threading.Lock()

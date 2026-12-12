@@ -109,7 +109,7 @@ internal sealed class MainForm : Form
                 catch { }
             });
             var url = ui.GetProperty("url").GetString() ?? "";
-            var token = ui.GetProperty("token").GetString() ?? "";
+            var token = _engine.UiToken;
             if (!string.IsNullOrEmpty(token))
             {
                 var cookie = _web.CoreWebView2.CookieManager.CreateCookie(
