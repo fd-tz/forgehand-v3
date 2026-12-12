@@ -194,19 +194,19 @@
   "loop_system": {
     "rel_path": "src/harness/loop.py",
     "lines": "161-210",
-    "source_sha": "3a1e5845112344b09557333ee60da1c62ae43393339cc3fa3298c9355ced557c",
+    "source_sha": "0f2a7f4b72f0ffbe6d3d16bd357a30f823ce5b2e315d0eb0d48009c67a65180b",
     "truncated": false
   },
   "loop_compact": {
     "rel_path": "src/harness/loop.py",
     "lines": "226-257",
-    "source_sha": "3a1e5845112344b09557333ee60da1c62ae43393339cc3fa3298c9355ced557c",
+    "source_sha": "0f2a7f4b72f0ffbe6d3d16bd357a30f823ce5b2e315d0eb0d48009c67a65180b",
     "truncated": false
   },
   "loop_round": {
     "rel_path": "src/harness/loop.py",
-    "lines": "480-523",
-    "source_sha": "3a1e5845112344b09557333ee60da1c62ae43393339cc3fa3298c9355ced557c",
+    "lines": "479-522",
+    "source_sha": "0f2a7f4b72f0ffbe6d3d16bd357a30f823ce5b2e315d0eb0d48009c67a65180b",
     "truncated": false
   },
   "sandbox_run": {
@@ -350,13 +350,13 @@
   "loop_workspace_for": {
     "rel_path": "src/harness/loop.py",
     "lines": "101-128",
-    "source_sha": "3a1e5845112344b09557333ee60da1c62ae43393339cc3fa3298c9355ced557c",
+    "source_sha": "0f2a7f4b72f0ffbe6d3d16bd357a30f823ce5b2e315d0eb0d48009c67a65180b",
     "truncated": false
   },
   "loop_step_limit": {
     "rel_path": "src/harness/loop.py",
-    "lines": "524-538",
-    "source_sha": "3a1e5845112344b09557333ee60da1c62ae43393339cc3fa3298c9355ced557c",
+    "lines": "523-537",
+    "source_sha": "0f2a7f4b72f0ffbe6d3d16bd357a30f823ce5b2e315d0eb0d48009c67a65180b",
     "truncated": false
   },
   "tasks_can_resume": {
@@ -488,7 +488,7 @@
   "loop_emit": {
     "rel_path": "src/harness/loop.py",
     "lines": "290-303",
-    "source_sha": "3a1e5845112344b09557333ee60da1c62ae43393339cc3fa3298c9355ced557c",
+    "source_sha": "0f2a7f4b72f0ffbe6d3d16bd357a30f823ce5b2e315d0eb0d48009c67a65180b",
     "truncated": false
   },
   "ctx_compact": {
@@ -554,7 +554,7 @@
   "loop_prompt": {
     "rel_path": "src/harness/loop.py",
     "lines": "161-210",
-    "source_sha": "3a1e5845112344b09557333ee60da1c62ae43393339cc3fa3298c9355ced557c",
+    "source_sha": "0f2a7f4b72f0ffbe6d3d16bd357a30f823ce5b2e315d0eb0d48009c67a65180b",
     "truncated": false
   },
   "orch_mixin": {
@@ -650,7 +650,7 @@
   "loop_abort": {
     "rel_path": "src/harness/loop.py",
     "lines": "638-659",
-    "source_sha": "3a1e5845112344b09557333ee60da1c62ae43393339cc3fa3298c9355ced557c",
+    "source_sha": "0f2a7f4b72f0ffbe6d3d16bd357a30f823ce5b2e315d0eb0d48009c67a65180b",
     "truncated": false
   },
   "tool_write": {

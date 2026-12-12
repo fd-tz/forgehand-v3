@@ -319,6 +319,8 @@ class RalphLoop(ControlMixin, RoundSupportMixin, OrchestratorMixin,
             self.guard.record_error(f"{tool_name}:{exc}"[:120])
             output = f"工具执行失败: {exc}"
             failed = True
+        except Exception as exc:  # noqa: BLE001
+            self.guard.record_error(f"{tool_name}:{type(exc).__name__}: {exc}"[:120]); output = f"工具执行失败: {type(exc).__name__}: {exc}"; failed = True
         self._emit("tool_result", tool_name, output,
                    int((time.time() - started) * 1000), failed)
         self._trace_item({"step": "tool_result", "tool": tool_name, "args": args,
@@ -328,14 +330,7 @@ class RalphLoop(ControlMixin, RoundSupportMixin, OrchestratorMixin,
         return output
 
     def _append_official_tool_call(self, result, ctx: ToolContext) -> tuple[str, bool] | None:
-        """处理官方 function calling 的 tool_calls —— **一轮内全部执行**。
-
-        此前只取 tool_calls[0]：模型一次给 3 个 read_file 时另外两个被丢掉，
-        只能下一轮再要，而下一轮要把整个历史重发一遍。
-        合并执行后 3 次读文件只需 1 次往返（示例：12 步可降到 7~8 步）。
-
-        finish 仍单独处理：它是终止信号，出现即收尾，不与其他调用混在一起。
-        """
+        """处理官方 function calling 的 tool_calls：一轮内全部执行并补齐结果。"""
         calls = result.tool_calls
         if not calls:
             return None
@@ -352,19 +347,23 @@ class RalphLoop(ControlMixin, RoundSupportMixin, OrchestratorMixin,
             } for c in calls],
         })
 
-        for call in calls:
-            tool_name = call["name"]
-            args = self._safe_args(call["arguments"])
-            if tool_name == "finish":
-                return str(args.get("summary", "")), True
-            self._consume_self_proof(args)
-            self._emit("tool_call", tool_name, args)
-            shortcut = self._read_shortcut(ctx, tool_name, args)
-            output = shortcut if shortcut is not None else \
-                self._exec_and_record(tool_name, args, ctx)
-            self._log_tool_call(tool_name, args, ctx, dup=instrument.is_dup(shortcut))
-            self._record_activity(tool_name, args, output, ctx)
-            self.history.append({"role": "tool", "tool_call_id": call["id"], "content": output})
+        recorded: set[str] = set()
+        try:
+            for call in calls:
+                tool_name = call["name"]
+                args = self._safe_args(call["arguments"])
+                if tool_name == "finish":
+                    return str(args.get("summary", "")), True
+                self._consume_self_proof(args)
+                self._emit("tool_call", tool_name, args)
+                shortcut = self._read_shortcut(ctx, tool_name, args)
+                output = shortcut if shortcut is not None else \
+                    self._exec_and_record(tool_name, args, ctx)
+                self._log_tool_call(tool_name, args, ctx, dup=instrument.is_dup(shortcut)); self._record_activity(tool_name, args, output, ctx)
+                self.history.append({"role": "tool", "tool_call_id": call["id"], "content": output}); recorded.add(str(call.get("id") or ""))
+        except Exception as exc:  # noqa: BLE001 —— 对齐 DSH ToolCallRecovery
+            self._recover_tool_calls(calls, recorded, exc)
+            raise
         self._flush_soft_stop()  # 整批 tool_calls 回填完再注入软止损
         return None
 

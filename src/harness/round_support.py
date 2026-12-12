@@ -231,6 +231,16 @@ class RoundSupportMixin:
         if task is not None:
             self._capture_snapshot(task, "stalled_soft")
 
+    def _recover_tool_calls(self, calls, recorded, exc) -> None:
+        """补齐未回填的 tool_call 结果，避免续跑时 provider 报配对 400。"""
+        detail = f"工具执行失败: {type(exc).__name__}: {exc}"[:2000]
+        for pending in calls:
+            if str(pending.get("id") or "") in recorded:
+                continue
+            self.history.append({"role": "tool",
+                                 "tool_call_id": pending["id"],
+                                 "content": detail})
+
     def _consume_self_proof(self, args: dict) -> None:
         """软止损后的第一次调用：校验 intent 三字段；不合格直接硬止损。"""
         if not getattr(self, "_awaiting_proof", False):
