@@ -161,10 +161,10 @@ Linux 宿主需要系统 `python3` + .NET 8 runtime；`xdg-open` 打开工作台
 ## Linux 沙盒实测（Yuanbao）
 
 - Ubuntu 22.04.5 LTS / Python 3.12.12 / pip 26.0
-- `v3/tests`：6 passed
+- `v3/tests`：7 passed
 - 引擎桥 `ping`/`shutdown`：正常
 - 主 `tests`：**954 passed / 0 failed / 7 skipped**
-- `v3/tests`：**6 passed**
+- `v3/tests`：**7 passed**
 - 引擎桥 `ping`/`shutdown`：正常
 - 沙盒未安装 .NET 8，宿主构建按条件跳过
 - 中文路径压缩包必须用 `python3 -m zipfile -e` 解压，系统 unzip 会按 OEM 编码误解
