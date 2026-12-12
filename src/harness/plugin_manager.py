@@ -83,6 +83,13 @@ def install(root: Path, token: str) -> dict:
             "sha256": _hash_dir(target)}
     (target / ".installed.json").write_text(
         json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+    # 补全类插件同时登记到资源库；失败不影响安装本身。
+    try:
+        if (target / "index.json").is_file():
+            from . import resources
+            resources.add(root, target)
+    except Exception:
+        pass
     return meta
 
 
@@ -109,6 +116,14 @@ def remove(root: Path, plugin_id: str) -> bool:
     target = _safe_target(root, plugin_id)
     if not target.exists():
         return False
+    try:
+        from . import resources
+        target_resolved = target.resolve()
+        for pack in resources.load_registry(root):
+            if Path(pack.get("path") or "").resolve() == target_resolved:
+                resources.remove(root, str(pack.get("id") or ""))
+    except Exception:
+        pass
     shutil.rmtree(target)
     return True
 

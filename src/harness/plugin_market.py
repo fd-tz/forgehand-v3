@@ -19,9 +19,9 @@ from ..core import runtime, web
 from . import plugin_manager, plugin_signature
 
 DEFAULT_URLS = (
-    "https://raw.githubusercontent.com/fd-tz/forgehand/main/plugins_market.json",
-    "https://cdn.jsdelivr.net/gh/fd-tz/forgehand@main/plugins_market.json",
-    "https://gitee.com/fd-tz/forgehand/raw/main/plugins_market.json",
+    "https://raw.githubusercontent.com/fd-tz/forgehand-v3/main/plugins_market.json",
+    "https://cdn.jsdelivr.net/gh/fd-tz/forgehand-v3@main/plugins_market.json",
+    "https://gitee.com/fd-tz/forgehand-v3/raw/main/plugins_market.json",
 )
 MAX_INDEX = 2 * 1024 * 1024
 MAX_ZIP = 50 * 1024 * 1024
@@ -139,12 +139,13 @@ def fetch(root: Path, config: dict, plugin_id: str) -> dict[str, Any]:
         raise ValueError("市场里没有这个插件")
     url = str(item["download"])
     # 离线/随包安装：优先用本地 plugins_market/packages/<id>.zip，避免市场源不可用时无法安装。
-    local = Path(root) / "plugins_market" / "packages" / (str(plugin_id) + ".zip")
+    package_name = str(url).rsplit("/", 1)[-1] or (str(plugin_id) + ".zip")
+    local = Path(root) / "plugins_market" / "packages" / package_name
     if not local.is_file():
         try:
-            local = runtime.resource_path("plugins_market", "packages", str(plugin_id) + ".zip")
+            local = runtime.resource_path("plugins_market", "packages", package_name)
         except Exception:
-            local = Path(root) / "plugins_market" / "packages" / (str(plugin_id) + ".zip")
+            local = Path(root) / "plugins_market" / "packages" / package_name
     raw = local.read_bytes() if local.is_file() else _get(url, MAX_ZIP)
     if hashlib.sha256(raw).hexdigest().lower() != str(item["sha256"]).lower():
         raise ValueError("插件 ZIP SHA256 不匹配")

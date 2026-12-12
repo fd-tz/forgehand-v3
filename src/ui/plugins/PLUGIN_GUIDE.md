@@ -32,7 +32,7 @@
 }
 ```
 
-- `language`：`python` / `cpp` / `html` / `js`；
+- `language`：`python` / `cpp` / `html` / `js` / `java`；
 - `trigger`：在编辑器里输入它时出现；`insert`：采纳后插入的文本；
 - `detail`：下拉里的一行说明；
 - 不需要任何素材文件，`missing` 永远为 0。

@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 import base64
+from pathlib import Path
 
-from . import plugin_manager, plugin_market, updater
+from . import lsp, plugin_manager, plugin_market, updater
 from . import license as license_mod
 
 
@@ -18,6 +19,8 @@ def handle_get(server, path: str, query: dict) -> tuple[dict, bytes, str] | dict
     if path == "/api/plugin-update-check":
         return {"ok": True, **updater.check(server.root, server.config,
                                             force=bool(query.get("refresh")))}
+    if path == "/api/plugin-lsp-status":
+        return {"ok": True, **lsp.status(server.project, server.config)}
     if path == "/api/plugin-market-remote":
         return {"ok": True, **plugin_market.load(server.root, server.config,
                                                   force=bool(query.get("refresh")))}
@@ -48,6 +51,12 @@ def handle_post(server, path: str, data: dict) -> dict:
     if path == "/api/plugin-discard":
         plugin_manager.discard(server.root, data.get("token", ""))
         return {"ok": True}
+    if path == "/api/plugin-lsp-complete":
+        raw = Path(str(data.get("path") or ""))
+        target = raw if raw.is_absolute() else server.project / raw
+        return lsp.complete(server.project, server.config, str(target),
+                            str(data.get("content") or ""),
+                            int(data.get("line") or 0), int(data.get("character") or 0))
     if path == "/api/plugin-market-fetch":
         return {"ok": True, **plugin_market.fetch(server.root, server.config,
                                                    str(data.get("id", "")))}

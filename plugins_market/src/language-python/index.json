@@ -1,0 +1,61 @@
+{
+  "id": "forgehand.language-python",
+  "name": "Python 语言补全",
+  "type": "snippets",
+  "language": "python",
+  "license": "MIT",
+  "origin": "official",
+  "owner": "Forgehand",
+  "items": [
+    {
+      "trigger": "def",
+      "insert": "def function_name(args):\n    pass\n",
+      "detail": "函数定义"
+    },
+    {
+      "trigger": "class",
+      "insert": "class ClassName:\n    def __init__(self):\n        pass\n",
+      "detail": "类定义"
+    },
+    {
+      "trigger": "dataclass",
+      "insert": "from dataclasses import dataclass\n\n@dataclass\nclass Data:\n    pass\n",
+      "detail": "数据类"
+    },
+    {
+      "trigger": "pathlib",
+      "insert": "from pathlib import Path\n",
+      "detail": "路径库"
+    },
+    {
+      "trigger": "with",
+      "insert": "with open(path, \"r\", encoding=\"utf-8\") as f:\n    text = f.read()\n",
+      "detail": "with 打开文件"
+    },
+    {
+      "trigger": "try",
+      "insert": "try:\n    pass\nexcept Exception as exc:\n    raise\n",
+      "detail": "异常处理"
+    },
+    {
+      "trigger": "pytest",
+      "insert": "def test_case(tmp_path):\n    assert tmp_path\n",
+      "detail": "pytest 测试"
+    },
+    {
+      "trigger": "async",
+      "insert": "async def main():\n    await task()\n",
+      "detail": "异步函数"
+    },
+    {
+      "trigger": "listcomp",
+      "insert": "items = [x for x in values if x]\n",
+      "detail": "列表推导"
+    },
+    {
+      "trigger": "unittest",
+      "insert": "import unittest\n\nclass TestCase(unittest.TestCase):\n    pass\n",
+      "detail": "unittest"
+    }
+  ]
+}

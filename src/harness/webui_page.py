@@ -1441,13 +1441,13 @@ function toggleLogs(){mainEl().classList.toggle('hideLogs');saveLayout()}
 function toggleFocus(){mainEl().classList.toggle('focus');if(mainEl().classList.contains('focus'))notify('编辑器全屏：Esc 退出');renderEditor()}
 // ===== CodeMirror 编辑器：语法高亮 / 行号 / 括号匹配 / 同名变量 / 诊断 =====
 let cm=null,diagLine=0,occMarks=[];
-const CM_MODES={py:"python",js:"javascript",cpp:"clike",json:{name:"javascript",json:true},md:"markdown",html:"htmlmixed",plain:null};
+const CM_MODES={py:"python",js:"javascript",cpp:"clike",java:"clike",json:{name:"javascript",json:true},md:"markdown",html:"htmlmixed",plain:null};
 function langOf(path){
  const p=String(path||'').toLowerCase();
  if(p.endsWith('.py'))return'py';if(/\.(js|mjs|ts)$/.test(p))return'js';
  if(p.endsWith('.json'))return'json';if(/\.(md|markdown)$/.test(p))return'md';
  if(/\.(html|css)$/.test(p))return'html';
- if(/\.(cpp|cc|cxx|h|hpp|hxx|c)$/.test(p))return'cpp';return'plain';
+ if(/\.(cpp|cc|cxx|h|hpp|hxx|c)$/.test(p))return'cpp';if(p.endsWith('.java'))return'java';return'plain';
 }
 function escHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 function editorMode(path){return CM_MODES[langOf(path)]||null}
@@ -1585,7 +1585,7 @@ const SNIP={
      {label:"for",text:"for "},{label:"while",text:"while "},{label:"with",text:"with open() as f:\n    |"}],
  js:[{label:"function",text:"function |() {\n  \n}"},{label:"for",text:"for (let i = 0; i < ; i++) {\n  |\n}"}]
 };
-let compItems=[],compIndex=0,compOpen=false,compPrefix="",compStart=null;
+let compItems=[],compIndex=0,compOpen=false,compPrefix="",compStart=null,lspTimer=0,lspSeq=0;
 let diagLineShown=-1,occTimer=null,wordCache=[],wordTimer=null,syntaxCache=null;
 function rebuildWordCache(){
  if(!cm)return;
@@ -1759,13 +1759,35 @@ function renderComp(){
  }).join("");
  box.style.display="block";
 }
+function queueLsp(prefix,from,manual){
+ clearTimeout(lspTimer);
+ if(!currentFile||!cm)return;
+ if(!manual&&String(prefix||'').length<2)return;
+ lspTimer=setTimeout(()=>requestLsp(prefix,from),manual?0:280);
+}
+function requestLsp(prefix,from){
+ if(!cm||!currentFile)return;
+ const seq=++lspSeq;const pos=cm.getCursor();const content=cm.getValue();
+ if(content.length>1500000)return;
+ api('/api/plugin-lsp-complete',{path:currentFile,content,line:pos.line,character:pos.ch}).then(d=>{
+  if(seq!==lspSeq)return;
+  const rows=(d&&d.items)||[];if(!rows.length)return;
+  if(!compOpen){compItems=[];compIndex=0;compPrefix=prefix;compStart=from;compOpen=true}
+  if(compPrefix!==prefix)return;
+  const seen=new Set(compItems.map(x=>x.text));
+  rows.forEach(x=>{const text=x.label||x.text;if(!text||seen.has(text))return;seen.add(text);
+   compItems.push({text,insert:x.insert||text,detail:x.detail||'',kind:'lsp'})});
+  renderComp();
+ }).catch(()=>{});
+}
 function openCompletion(manual){
  if(!cm||(typeof state!=="undefined"&&state.running))return closeComp();
  const info=wordBefore();
  if(!manual&&!info.prefix)return closeComp();
  const items=candidates(info.prefix);
- if(!items.length)return closeComp();
+ if(!items.length){closeComp();queueLsp(info.prefix,info.from,manual);return}
  compItems=items;compIndex=0;compPrefix=info.prefix;compStart=info.from;compOpen=true;renderComp();
+ queueLsp(info.prefix,info.from,manual);
 }
 function moveComp(delta){
  if(!compOpen)return;
@@ -2337,6 +2359,12 @@ async function showPluginGuide(){
  catch(e){notify('插件说明读取失败：'+e.message)}
 }
 let pluginSnippets={};
+async function loadLspStatus(){
+ try{const d=await api('/api/plugin-lsp-status');const s=d.servers||{};
+  const names=Object.keys(s).filter(k=>s[k]&&s[k].available);
+  const el=$('completeState');if(el)el.textContent='补全：本地'+(names.length?' + LSP('+names.join('/')+')':'');
+ }catch(e){}
+}
 async function loadPluginSnippets(path){
  const map={py:'python',cpp:'cpp',html:'html',js:'js'};
  const lang=map[langOf(path)];if(!lang)return;
@@ -2377,7 +2405,7 @@ async function showReplay(id){
   renderAi('<div><b>生长回放</b><div class="mut">同一份 append-only 事件流 · [core-step] / [plugin]</div></div>'+(rounds?`<div>${rounds}</div>`:'')+rows);
  }catch(e){showTab('changes');refreshEvents(true);notify('回放读取失败，已切到变更流')}
 }
-initLayout();initDock();renderEditor();loadLimits();loadResources();loadSamples();loadPyLib();
+initLayout();initDock();renderEditor();loadLimits();loadResources();loadSamples();loadPyLib();loadLspStatus();
 loadFiles();loadI18n();loadModel();refreshState();
 if($('chatInput'))$('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat()}});
 if($('fullChatInput'))$('fullChatInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat()}});

@@ -1,0 +1,61 @@
+{
+  "id": "forgehand.language-cpp",
+  "name": "C++ 语言补全",
+  "type": "snippets",
+  "language": "cpp",
+  "license": "MIT",
+  "origin": "official",
+  "owner": "Forgehand",
+  "items": [
+    {
+      "trigger": "include",
+      "insert": "#include <iostream>\n",
+      "detail": "标准输入输出"
+    },
+    {
+      "trigger": "main",
+      "insert": "int main() {\n    return 0;\n}\n",
+      "detail": "入口函数"
+    },
+    {
+      "trigger": "class",
+      "insert": "class Widget {\npublic:\n    Widget() = default;\n};\n",
+      "detail": "类定义"
+    },
+    {
+      "trigger": "vector",
+      "insert": "#include <vector>\nstd::vector<int> values;\n",
+      "detail": "vector"
+    },
+    {
+      "trigger": "unique_ptr",
+      "insert": "#include <memory>\nstd::unique_ptr<T> ptr;\n",
+      "detail": "智能指针"
+    },
+    {
+      "trigger": "for",
+      "insert": "for (auto& item : items) {\n    use(item);\n}\n",
+      "detail": "范围 for"
+    },
+    {
+      "trigger": "lambda",
+      "insert": "auto fn = [](int x) { return x; };\n",
+      "detail": "lambda"
+    },
+    {
+      "trigger": "cmake",
+      "insert": "cmake_minimum_required(VERSION 3.20)\nproject(demo)\n",
+      "detail": "CMake 模板"
+    },
+    {
+      "trigger": "struct",
+      "insert": "struct Point {\n    int x = 0;\n    int y = 0;\n};\n",
+      "detail": "结构体"
+    },
+    {
+      "trigger": "thread",
+      "insert": "#include <thread>\nstd::thread worker([] { });\n",
+      "detail": "线程"
+    }
+  ]
+}

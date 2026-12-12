@@ -1,0 +1,61 @@
+{
+  "id": "forgehand.language-java",
+  "name": "Java 语言补全",
+  "type": "snippets",
+  "language": "java",
+  "license": "MIT",
+  "origin": "official",
+  "owner": "Forgehand",
+  "items": [
+    {
+      "trigger": "class",
+      "insert": "public class Main {\n    public static void main(String[] args) {\n    }\n}\n",
+      "detail": "类与 main"
+    },
+    {
+      "trigger": "import",
+      "insert": "import java.util.List;\n",
+      "detail": "导入"
+    },
+    {
+      "trigger": "list",
+      "insert": "List<String> items = new ArrayList<>();\n",
+      "detail": "List"
+    },
+    {
+      "trigger": "try",
+      "insert": "try {\n    run();\n} catch (Exception exc) {\n    throw new RuntimeException(exc);\n}\n",
+      "detail": "异常处理"
+    },
+    {
+      "trigger": "record",
+      "insert": "public record Point(int x, int y) { }\n",
+      "detail": "record"
+    },
+    {
+      "trigger": "stream",
+      "insert": "items.stream().filter(x -> x != null).toList();\n",
+      "detail": "Stream"
+    },
+    {
+      "trigger": "optional",
+      "insert": "Optional<String> value = Optional.ofNullable(input);\n",
+      "detail": "Optional"
+    },
+    {
+      "trigger": "map",
+      "insert": "Map<String, Integer> map = new HashMap<>();\n",
+      "detail": "Map"
+    },
+    {
+      "trigger": "junit",
+      "insert": "@Test\nvoid testCase() {\n    assertEquals(1, 1);\n}\n",
+      "detail": "JUnit 测试"
+    },
+    {
+      "trigger": "interface",
+      "insert": "public interface Service {\n    void run();\n}\n",
+      "detail": "接口"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "id": "forgehand.language-java",
+  "name": "Java 语言补全",
+  "version": "1.0.0",
+  "author": "fd-tz",
+  "description": "Java 语言补全：10 个常用片段，只读补全。",
+  "entry_point": "index.json",
+  "permissions": {}
+}

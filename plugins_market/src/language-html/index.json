@@ -1,0 +1,61 @@
+{
+  "id": "forgehand.language-html",
+  "name": "HTML 语言补全",
+  "type": "snippets",
+  "language": "html",
+  "license": "MIT",
+  "origin": "official",
+  "owner": "Forgehand",
+  "items": [
+    {
+      "trigger": "html5",
+      "insert": "<!doctype html>\n<html lang=\"zh-CN\">\n<head>\n  <meta charset=\"utf-8\">\n  <title>页面</title>\n</head>\n<body>\n</body>\n</html>\n",
+      "detail": "HTML5 骨架"
+    },
+    {
+      "trigger": "meta",
+      "insert": "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n",
+      "detail": "视口"
+    },
+    {
+      "trigger": "form",
+      "insert": "<form method=\"post\" action=\"/submit\">\n  <input name=\"value\">\n  <button type=\"submit\">提交</button>\n</form>\n",
+      "detail": "表单"
+    },
+    {
+      "trigger": "table",
+      "insert": "<table>\n  <thead><tr><th>列</th></tr></thead>\n  <tbody><tr><td>值</td></tr></tbody>\n</table>\n",
+      "detail": "表格"
+    },
+    {
+      "trigger": "canvas",
+      "insert": "<canvas id=\"stage\" width=\"800\" height=\"600\"></canvas>\n",
+      "detail": "画布"
+    },
+    {
+      "trigger": "script",
+      "insert": "<script>\n  console.log(\"ready\");\n</script>\n",
+      "detail": "脚本"
+    },
+    {
+      "trigger": "style",
+      "insert": "<style>\n  body { margin: 0; }\n</style>\n",
+      "detail": "样式"
+    },
+    {
+      "trigger": "svg",
+      "insert": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"></svg>\n",
+      "detail": "SVG"
+    },
+    {
+      "trigger": "a11y",
+      "insert": "<button type=\"button\" aria-label=\"操作\">操作</button>\n",
+      "detail": "无障碍按钮"
+    },
+    {
+      "trigger": "template",
+      "insert": "<template id=\"row\"><span></span></template>\n",
+      "detail": "template"
+    }
+  ]
+}

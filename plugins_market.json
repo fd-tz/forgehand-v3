@@ -8,7 +8,7 @@
       "version": "1.0.0",
       "author": "fd-tz",
       "description": "官方签名示例插件，只读展示/片段。",
-      "download": "https://raw.githubusercontent.com/fd-tz/forgehand/main/plugins_market/packages/html-starter.zip",
+      "download": "https://raw.githubusercontent.com/fd-tz/forgehand-v3/main/plugins_market/packages/html-starter.zip",
       "sha256": "cf0d68c64f78531f2f46ccbc4839a79916e4fd62019ff22075327cbfdfeadac6",
       "official": true,
       "min_app": "2.4.3"
@@ -19,7 +19,7 @@
       "version": "1.0.0",
       "author": "fd-tz",
       "description": "官方签名示例插件，只读展示/片段。",
-      "download": "https://raw.githubusercontent.com/fd-tz/forgehand/main/plugins_market/packages/locale-it.zip",
+      "download": "https://raw.githubusercontent.com/fd-tz/forgehand-v3/main/plugins_market/packages/locale-it.zip",
       "sha256": "c53185bd9c88042c6fc22a3203a107b6c3412f48ff1bdbcf93327d7a5deb6ce8",
       "official": true,
       "min_app": "2.4.3"
@@ -30,8 +30,52 @@
       "version": "1.0.0",
       "author": "fd-tz",
       "description": "官方签名示例插件，只读展示/片段。",
-      "download": "https://raw.githubusercontent.com/fd-tz/forgehand/main/plugins_market/packages/python-snippets.zip",
+      "download": "https://raw.githubusercontent.com/fd-tz/forgehand-v3/main/plugins_market/packages/python-snippets.zip",
       "sha256": "b6ccaea4cc3522fee548d8cf6e95d3075ec9d482be6e423eeb8ae225f198b99f",
+      "official": true,
+      "min_app": "2.4.3"
+    },
+    {
+      "id": "forgehand.language-python",
+      "name": "Python 语言补全",
+      "version": "1.0.0",
+      "author": "fd-tz",
+      "description": "Python 语言补全：常用片段，只读补全。",
+      "download": "https://raw.githubusercontent.com/fd-tz/forgehand-v3/main/plugins_market/packages/language-python.zip",
+      "sha256": "f9f11d31333b3cd8a854af1f776964deef475e245a31f6e1c11928a68728bb2f",
+      "official": true,
+      "min_app": "2.4.3"
+    },
+    {
+      "id": "forgehand.language-cpp",
+      "name": "C++ 语言补全",
+      "version": "1.0.0",
+      "author": "fd-tz",
+      "description": "C++ 语言补全：常用片段，只读补全。",
+      "download": "https://raw.githubusercontent.com/fd-tz/forgehand-v3/main/plugins_market/packages/language-cpp.zip",
+      "sha256": "ee50371f9caf45147da029a5475893309c9ef2f9c6c09c169c2e49d79b16e546",
+      "official": true,
+      "min_app": "2.4.3"
+    },
+    {
+      "id": "forgehand.language-html",
+      "name": "HTML 语言补全",
+      "version": "1.0.0",
+      "author": "fd-tz",
+      "description": "HTML 语言补全：常用片段，只读补全。",
+      "download": "https://raw.githubusercontent.com/fd-tz/forgehand-v3/main/plugins_market/packages/language-html.zip",
+      "sha256": "12bfc3f54acf2a2e57c54aa51461ab02a4ac5478483459693491e60c964d0e7a",
+      "official": true,
+      "min_app": "2.4.3"
+    },
+    {
+      "id": "forgehand.language-java",
+      "name": "Java 语言补全",
+      "version": "1.0.0",
+      "author": "fd-tz",
+      "description": "Java 语言补全：常用片段，只读补全。",
+      "download": "https://raw.githubusercontent.com/fd-tz/forgehand-v3/main/plugins_market/packages/language-java.zip",
+      "sha256": "6e19335afc1211c4c45500d2a312b271d5c9554221db84cd00c03bf17ea00add",
       "official": true,
       "min_app": "2.4.3"
     }

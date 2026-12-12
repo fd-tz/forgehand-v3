@@ -15,7 +15,7 @@ BLOCKED = {".py", ".pyw", ".exe", ".dll", ".bat", ".cmd", ".ps1", ".com",
            ".scr", ".msi", ".jar", ".sh", ".vbs", ".js"}
 REGISTRY = "resources.json"
 MAX_ITEMS = 500
-LANGUAGES = {"python", "cpp", "html", "js"}
+LANGUAGES = {"python", "cpp", "html", "js", "java"}
 
 
 def _registry_path(root: Path) -> Path:
