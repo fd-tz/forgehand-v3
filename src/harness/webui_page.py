@@ -2200,7 +2200,8 @@ function initDock(){
  });
 }
 function runCode(mode){
- if(!confirm('运行会以你的本机身份执行当前 .py 文件，并可能修改项目。只运行你信任的代码。继续？'))return;
+ const what=mode==='tests'?'在项目根运行 pytest（会执行项目里的测试代码）':'以本机身份运行当前 .py 文件（可能修改项目）';
+ if(!confirm(what+'。只运行你信任的代码。继续？'))return;
  openDock('run');
  const body=$('runBody');body.textContent='运行中…';
  post('/api/exec',{path:currentFile,mode,confirm:'yes'}).then(d=>{

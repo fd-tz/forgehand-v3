@@ -18,10 +18,10 @@ RUN_TIMEOUT = 30
 TEST_TIMEOUT = 180
 
 
-def _python() -> str:
+def _python(project: Path | None = None) -> str:
     from ..core import runtime
 
-    exe = runtime.python_executable()
+    exe = runtime.python_executable(project)
     if exe:
         return exe
     if not getattr(sys, "frozen", False):
@@ -61,15 +61,16 @@ def run_file(project: Path, rel: str, timeout: int = RUN_TIMEOUT) -> dict:
         raise ValueError(f"文件不存在: {rel}")
     if target.suffix.lower() != ".py":
         raise ValueError("目前只支持直接运行 .py 文件（其它类型请用跑测试）")
-    result = _run([_python(), str(target)], root, timeout)
+    result = _run([_python(root), str(target)], root, timeout)
     result["command"] = f"python {target.relative_to(root).as_posix()}"
     return result
 
 
 def run_tests(project: Path, timeout: int = TEST_TIMEOUT) -> dict:
     """在项目根跑 `pytest -q`，输出截断到 20KB。"""
-    result = _run([_python(), "-m", "pytest", "-q"], Path(project), timeout)
-    result["command"] = "python -m pytest -q"
+    result = _run([_python(Path(project)), "-m", "pytest", "-q", "--disable-warnings"],
+                  Path(project), timeout)
+    result["command"] = "python -m pytest -q --disable-warnings"
     return result
 
 
