@@ -75,6 +75,7 @@ class LspClient:
         self._versions: dict[str, int] = {}
         self._closed = False
         self._ready = False
+        self._request_lock = threading.Lock()
         self._reader = threading.Thread(target=self._read_loop, daemon=True)
         self._reader.start()
 
@@ -118,25 +119,26 @@ class LspClient:
             self.proc.stdin.flush()
 
     def request(self, method: str, params: dict, timeout: float = 5.0) -> Any:
-        self._next_id += 1
-        rid = self._next_id
-        self._send({"jsonrpc": "2.0", "id": rid, "method": method, "params": params})
-        deadline = time.monotonic() + timeout
-        while True:
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                raise LspError(f"LSP 超时: {method}")
-            try:
-                message = self._queue.get(timeout=remaining)
-            except queue.Empty as exc:
-                raise LspError(f"LSP 超时: {method}") from exc
-            if message.get("__closed__"):
-                raise LspError("LSP 已退出")
-            if message.get("id") != rid:
-                continue
-            if message.get("error"):
-                raise LspError(str(message["error"].get("message") or "LSP 错误"))
-            return message.get("result")
+        with self._request_lock:
+            self._next_id += 1
+            rid = self._next_id
+            self._send({"jsonrpc": "2.0", "id": rid, "method": method, "params": params})
+            deadline = time.monotonic() + timeout
+            while True:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise LspError(f"LSP 超时: {method}")
+                try:
+                    message = self._queue.get(timeout=remaining)
+                except queue.Empty as exc:
+                    raise LspError(f"LSP 超时: {method}") from exc
+                if message.get("__closed__"):
+                    raise LspError("LSP 已退出")
+                if message.get("id") != rid:
+                    continue
+                if message.get("error"):
+                    raise LspError(str(message["error"].get("message") or "LSP 错误"))
+                return message.get("result")
 
     def notify(self, method: str, params: dict) -> None:
         self._send({"jsonrpc": "2.0", "method": method, "params": params})
@@ -193,12 +195,14 @@ class LspClient:
     def close(self) -> None:
         if self._closed:
             return
-        self._closed = True
         try:
-            self.request("shutdown", {}, timeout=1)
-            self.notify("exit", {})
+            if self.proc.poll() is None:
+                self.request("shutdown", {}, timeout=1)
+                self.notify("exit", {})
         except Exception:
             pass
+        finally:
+            self._closed = True
         try:
             self.proc.terminate()
             self.proc.wait(timeout=1)

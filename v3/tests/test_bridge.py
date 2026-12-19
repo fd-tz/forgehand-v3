@@ -45,6 +45,7 @@ def test_unknown_method_is_structured_error():
     try:
         reply = _send(proc, {"id": 3, "method": "nope", "params": {}})
         assert reply["ok"] is False
+        assert reply["id"] == 3
         assert reply["error"]["code"] == "bad_request"
     finally:
         proc.kill()

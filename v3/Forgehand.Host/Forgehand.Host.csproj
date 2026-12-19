@@ -8,6 +8,7 @@
     <Platforms>x64</Platforms>
     <AssemblyName>Forgehand.Host</AssemblyName>
     <RootNamespace>Forgehand.Host</RootNamespace>
+    <Version>3.0.0-dev.7</Version>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
   </PropertyGroup>
   <ItemGroup>

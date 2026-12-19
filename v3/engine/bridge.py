@@ -15,6 +15,7 @@ import time
 from pathlib import Path
 
 PROTOCOL = 1
+ALLOWED_METHODS = {"ping", "version", "state", "ui.start", "project.open", "ui.stop", "shutdown"}
 _server = None
 _warm_started = False
 _warm_ready = threading.Event()
@@ -93,6 +94,8 @@ def _maybe_warm() -> None:
 
 def handle(method: str, params: dict) -> dict:
     global _server
+    if method not in ALLOWED_METHODS:
+        raise ValueError("unknown method")
     if method == "ping":
         return {"pong": True, "pid": os.getpid()}
     if method == "version":
@@ -105,8 +108,10 @@ def handle(method: str, params: dict) -> dict:
             if _server is None:
                 raise RuntimeError("UI 预热失败：" + (_warm_error or "unknown"))
         else:
-            root = Path(params.get("root") or os.getcwd()).resolve()
-            project = Path(params.get("project") or root).resolve()
+            if not params.get("root") or not params.get("project"):
+                raise ValueError("ui.start requires root and project")
+            root = Path(params["root"]).resolve()
+            project = Path(params["project"]).resolve()
             _server = _build_server(root, project)
         _start_event_pump(_server)
         _emit("ui.ready", {"url": _server.url})
@@ -124,7 +129,7 @@ def handle(method: str, params: dict) -> dict:
         return {"stopped": True}
     if method == "shutdown":
         return {"bye": True}
-    raise ValueError(f"unknown method: {method}")
+    raise ValueError("unknown method")
 
 
 def _streams():
@@ -168,13 +173,14 @@ def main() -> int:
         line = raw.strip()
         if not line:
             continue
+        msg = None
         try:
             msg = json.loads(line)
             result = handle(str(msg.get("method", "")), msg.get("params") or {})
             reply = {"id": msg.get("id"), "ok": True, "result": result}
         except Exception:  # noqa: BLE001 —— 错误码足够，不把方法名/路径回显给客户端
-            reply = {"id": None, "ok": False,
-                     "error": {"code": "bad_request", "message": "bad request"}}
+            reply = {"id": msg.get("id") if isinstance(msg, dict) else None,
+                     "ok": False, "error": {"code": "bad_request", "message": "bad request"}}
         sink.write(json.dumps(reply, ensure_ascii=False) + "\n")
         sink.flush()
         if reply.get("ok") and reply.get("result", {}).get("bye"):

@@ -2,12 +2,13 @@
 from __future__ import annotations
 
 import sys
+import threading
 from pathlib import Path
 
 from src.harness import lsp
 
 FAKE = r'''
-import json, sys
+import json, sys, time
 def read():
     headers = {}
     while True:
@@ -33,6 +34,7 @@ while True:
         if method == "initialize":
             send({"jsonrpc": "2.0", "id": msg["id"], "result": {"capabilities": {}}})
         elif method == "textDocument/completion":
+            time.sleep(0.05)
             send({"jsonrpc": "2.0", "id": msg["id"], "result": {"isIncomplete": False,
                 "items": [{"label": "alpha", "kind": 3, "detail": "fake function"},
                           {"label": "beta", "kind": 6}]}})
@@ -66,3 +68,32 @@ def test_status_reports_command(tmp_path: Path):
     data = lsp.status(tmp_path, _server(tmp_path))
     assert data["servers"]["python"]["available"] is True
     assert "fake_lsp.py" in data["servers"]["python"]["command"]
+
+
+def test_concurrent_completion_requests_do_not_cross(tmp_path: Path):
+    root = tmp_path / "proj"
+    root.mkdir()
+    file = root / "main.py"
+    file.write_text("al\n", encoding="utf-8")
+    env = _server(tmp_path)
+    spec = env["lsp"]["servers"]["python"]
+    client = lsp.LspClient(spec["command"], root)
+    try:
+        client.initialize(root)
+        results = []
+        errors = []
+
+        def run():
+            try:
+                results.append(client.completion(file, "al\n", 0, 2, "python"))
+            except Exception as exc:  # noqa: BLE001
+                errors.append(exc)
+
+        threads = [threading.Thread(target=run) for _ in range(2)]
+        for t in threads: t.start()
+        for t in threads: t.join(5)
+        assert not errors
+        assert len(results) == 2
+        assert all([x["label"] for x in row] == ["alpha", "beta"] for row in results)
+    finally:
+        client.close()

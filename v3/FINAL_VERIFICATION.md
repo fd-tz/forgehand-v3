@@ -7,7 +7,7 @@
 ```text
 python -m compileall -q src v3     exit 0
 pytest tests -q                    945 passed
-pytest v3/tests -q                 9 passed
+pytest v3/tests -q                 10 passed
 ruff check ...                     All checks passed
 v3/selftest.py                     exit 0
 ```
@@ -45,7 +45,7 @@ pip 26.0
 
 ```text
 pytest tests -q       954 passed / 0 failed / 7 skipped
-pytest v3/tests -q    9 passed / 0 failed
+pytest v3/tests -q    10 passed / 0 failed
 bridge ping/shutdown  ok
 exit code             0
 ```
