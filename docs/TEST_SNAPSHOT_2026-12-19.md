@@ -1,22 +1,22 @@
 # 锻匠 Forgehand · 测试快照 2026-12-19
 
 > 状态：**本地测试快照，暂不上传 GitHub Release。** 等 3.0 稳定后，再把这份快照作为测试版上传。
-> 源码：`f3be87f`（`rewrite/v3`，已推送）· 当前 GitHub 最新测试 Release 仍是 `v3.0.0-dev.8`（不包含本快照后续改动）。
+> 源码：`f789dc8`（`rewrite/v3`，已推送）· 当前 GitHub 最新测试 Release 仍是 `v3.0.0-dev.8`（不包含本快照后续改动）。
 
 ## 快照产物
 
 ```text
 Forgehand-v3-snapshot-20261219-Setup.exe
-71,213,988 字节
-SHA256 EA8089D60F3F8A9C84B23DB39D401381BDCDB08144C51054534928BE1951672E
+71,197,753 字节
+SHA256 05874CE897A81F12451D14915208DC2008F33769A475B2B15018323507D05AEB
 
 Forgehand-v3-snapshot-20261219-Portable.zip
-92,822,004 字节
-SHA256 A94C507E1CD216A7A02BD69A8034E67B813FA8533AC750483E843F4182307338
+92,822,928 字节
+SHA256 D1C848ACDFF4CAB1E1370C41F41C8D953E8581100D96571154ACA21CD722395B
 
 Forgehand-v3-snapshot-20261219-Linux.zip
-18,803,732 字节
-SHA256 852E6C12AF16EFF9C20B0427A8C5095BD9FA613109BF33418FE1AADAFFCDC31F
+18,807,566 字节
+SHA256 83AB0B329ECB000AF55F907BFC3EB106A6EAB34799CD2CAEF0F33D7933B60229
 ```
 
 本地目录：
@@ -55,6 +55,7 @@ v3\dist\snapshot-2026-12-19\
   - `v3/tests/test_host_contract.py`：C# 管道 ACL/PID/token、事件转发、C++ Job、安装器；
   - `tests/test_memory.py`：删 views 后从 events 重建。
 - Linux 元宝实跑（当前源码快照）：**958 passed / 0 failed / 7 skipped**；`v3/tests` **15 passed**。
+- 安装器 E2E：`python v3/e2e_verify.py` 干净 PATH 安装 + Host selftest 通过（内置 Python、engine-ready、ui-ready、native-job、events）。
 
 ### 本机清理与归档
 
@@ -70,6 +71,6 @@ v3\dist\snapshot-2026-12-19\
 
 - 群聊目前是公共黑板/私有结论/摘要器**库**，尚未接成完整群聊 UI 调度；
 - 插件运行时仍是预留，`plugin_memory` 是新接口，尚未开放给插件执行；
-- C#/C++/安装器测试目前是静态契约测试 + CI 构建/selftest，不是完整端到端安装测试；
+- C#/C++/安装器测试：静态契约 + `v3/e2e_verify.py` 干净环境安装/启动 E2E（已通过），CI 另有构建/selftest；
 - 记忆预算表已接入 prompt：`MEMORY_BUDGET` + `clip_prompt_memory()`，动态记忆块上限 1600 字。
 - 快照暂不上传；之后上传时不要顶掉稳定版 `v2.4.3`。
