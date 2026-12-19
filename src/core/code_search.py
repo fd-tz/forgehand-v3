@@ -1,4 +1,4 @@
-﻿# src/core/code_search.py
+# src/core/code_search.py
 from __future__ import annotations
 
 import fnmatch

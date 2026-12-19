@@ -1,4 +1,4 @@
-﻿# src/core/token_meter.py
+# src/core/token_meter.py
 from __future__ import annotations
 
 

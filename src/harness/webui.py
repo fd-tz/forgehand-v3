@@ -692,7 +692,6 @@ class UIServer:
                 except (ValueError, OSError, RuntimeError) as exc:
                     self._json({"error": str(exc)}, 400)
                 except Exception as exc: (getattr(outer, "logger", None) and outer.logger.info("ui_error", f"{type(exc).__name__}: {exc}")); self._json({"error": f"{type(exc).__name__}: {exc}"}, 500)
-                except Exception as exc: (getattr(outer, "logger", None) and outer.logger.info("ui_error", f"{type(exc).__name__}: {exc}")); self._json({"error": f"{type(exc).__name__}: {exc}"}, 500)
             def do_POST(self) -> None:     # noqa: N802
                 if not self._authorized():
                     self._json({"error": "unauthorized"}, 403); return
@@ -772,7 +771,6 @@ class UIServer:
                         self._json({"error": "not found"}, 404)
                 except (ValueError, OSError, RuntimeError) as exc:
                     self._json({"error": str(exc)}, 400)
-                except Exception as exc: (getattr(outer, "logger", None) and outer.logger.info("ui_error", f"{type(exc).__name__}: {exc}")); self._json({"error": f"{type(exc).__name__}: {exc}"}, 500)
                 except Exception as exc: (getattr(outer, "logger", None) and outer.logger.info("ui_error", f"{type(exc).__name__}: {exc}")); self._json({"error": f"{type(exc).__name__}: {exc}"}, 500)
             def log_message(self, *args: Any) -> None:
                 return

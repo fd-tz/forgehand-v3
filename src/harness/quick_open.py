@@ -1,4 +1,4 @@
-﻿# src/harness/quick_open.py
+# src/harness/quick_open.py
 from __future__ import annotations
 
 import ast
