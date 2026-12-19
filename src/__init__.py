@@ -8,5 +8,5 @@ APP_TAGLINE = "本地优先的多智能体编程工坊"
 
 # 打包成 exe 后没有 pyproject.toml / 安装元数据可读，版本号需要一份
 # 随代码一起打进去的兜底。源码运行仍以 pyproject.toml 为准。
-__version__ = "3.0.0.dev7"
+__version__ = "3.0.0.dev8"
 

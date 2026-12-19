@@ -1,6 +1,6 @@
 ; Forgehand v3 安装脚本（Inno Setup 7）
 #define MyAppName "Forgehand v3"
-#define MyAppVersion "3.0.0-dev.7"
+#define MyAppVersion "3.0.0-dev.8"
 #define MyAppPublisher "fd-tz"
 #define MyAppExeName "Forgehand.Host.exe"
 
