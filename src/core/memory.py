@@ -35,6 +35,22 @@ ROUND_BODY_CHARS = 200        # 回读时喂给模型的正文上限
 PROJECT_MAX_SECTIONS = 40     # 二级视图：只留最近 N 段，硬上限
 CHUNK_LINES = 300             # 长文件切块粒度（行）
 VIEW_HEADER = "<!-- FORGEHAND:VIEW v1 -->"
+# 记忆预算表：prompt 里只放裁剪后的摘要，不把整段历史/日志塞进去。
+MEMORY_BUDGET = {
+    "project": 0.10, "lessons": 0.087, "blackboard": 0.25,
+    "recent": 0.60, "external": 0.0,
+}
+MEMORY_PROMPT_CHARS = 1600
+
+
+def clip_prompt_memory(text: str, limit: int = MEMORY_PROMPT_CHARS) -> str:
+    """把经验/黑板动态块裁到上限；保留开头（人工规则优先）并标注截断。"""
+    raw = str(text or "")
+    if limit <= 0:
+        return ""
+    if len(raw) <= limit:
+        return raw
+    return raw[:max(0, limit - 1)] + "…"
 
 
 def _safe(name: str) -> str:

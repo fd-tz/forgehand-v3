@@ -71,5 +71,5 @@ v3\dist\snapshot-2026-12-19\
 - 群聊目前是公共黑板/私有结论/摘要器**库**，尚未接成完整群聊 UI 调度；
 - 插件运行时仍是预留，`plugin_memory` 是新接口，尚未开放给插件执行；
 - C#/C++/安装器测试目前是静态契约测试 + CI 构建/selftest，不是完整端到端安装测试；
-- 记忆预算沿用现有 compact/externalize/lessons 上限，没有新增独立的全局配额器；
+- 记忆预算表已接入 prompt：`MEMORY_BUDGET` + `clip_prompt_memory()`，动态记忆块上限 1600 字。
 - 快照暂不上传；之后上传时不要顶掉稳定版 `v2.4.3`。

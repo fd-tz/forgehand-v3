@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from ..core import (context as ctxmod, holes, instrument, llm,
+from ..core import (context as ctxmod, holes, instrument, llm, memory,
                     profile as profilemod, sandbox, throttle)
 from ..core.cache import ResultCache
 from ..core.control import ControlChannel
@@ -193,6 +193,9 @@ class RalphLoop(ControlMixin, RoundSupportMixin, OrchestratorMixin,
         resume_note += self._project_note(task)
         if getattr(task, "human_hint", ""):
             resume_note += f"\n\n## 人工补充建议（优先遵守）\n{task.human_hint[:500]}\n"
+        memory_text = memory.clip_prompt_memory(
+            ctxmod.lessons_for_role(self.lessons, role, keyword=task.title)
+            + self._blackboard_text())
         return profilemod.render_template(
             base,
             task_id=task.id,
@@ -202,8 +205,7 @@ class RalphLoop(ControlMixin, RoundSupportMixin, OrchestratorMixin,
             role=role,
             role_note=role_note,
             allowed_paths=", ".join(allowed),
-            lessons=(ctxmod.lessons_for_role(self.lessons, role, keyword=task.title)
-                     + self._blackboard_text()),
+            lessons=memory_text,
             resume_note=resume_note,
             hard_rules=self._hard_rules(role, allowed),
         )
