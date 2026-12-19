@@ -5,14 +5,24 @@ internal static class Program
     [STAThread]
     private static void Main()
     {
-        using var mutex = new Mutex(true, "Forgehand.Host.v3", out var created);
-        if (!created)
+        var allowMulti = Environment.GetEnvironmentVariable("FORGEHAND_ALLOW_MULTI") == "1";
+        Mutex? mutex = null;
+        var created = true;
+        if (!allowMulti) mutex = new Mutex(true, "Forgehand.Host.v3", out created);
+        try
         {
-            MessageBox.Show("Forgehand 已经在运行。", "Forgehand · 锻匠",
-                MessageBoxButtons.OK, MessageBoxIcon.Information);
-            return;
+            if (!allowMulti && !created)
+            {
+                MessageBox.Show("Forgehand 已经在运行。", "Forgehand · 锻匠",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            ApplicationConfiguration.Initialize();
+            Application.Run(new MainForm());
         }
-        ApplicationConfiguration.Initialize();
-        Application.Run(new MainForm());
+        finally
+        {
+            mutex?.Dispose();
+        }
     }
 }

@@ -17,7 +17,8 @@ env = dict(os.environ,
            FORGEHAND_PYTHON=sys.executable,
            FORGEHAND_ROOT=str(root),
            FORGEHAND_PROJECT=str(root),
-           FORGEHAND_SELFTEST="1")
+           FORGEHAND_SELFTEST="1",
+           FORGEHAND_ALLOW_MULTI="1")
 log = root / "v3" / "startup.log"
 log.unlink(missing_ok=True)
 proc = subprocess.Popen([str(exe)], cwd=str(root), env=env)

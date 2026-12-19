@@ -45,7 +45,7 @@ def main() -> int:
     probe = subprocess.run(["cmd", "/c", "where python"], env=env,
                            capture_output=True, text=True)
     host_env = dict(env, FORGEHAND_ROOT=str(install), FORGEHAND_PROJECT=str(install),
-                    FORGEHAND_SELFTEST="1")
+                    FORGEHAND_SELFTEST="1", FORGEHAND_ALLOW_MULTI="1")
     host = subprocess.Popen([str(install / "Forgehand.Host.exe")],
                             cwd=str(install), env=host_env)
     try:
