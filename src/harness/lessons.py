@@ -68,6 +68,8 @@ class Lesson:
     hits: int = 1
     layer: str = LAYER_EVENT
     status: str = STATUS_ACTIVE
+    confidence: float = 1.0
+    superseded_by: str = ""
 
     def __post_init__(self) -> None:
         # 人工注入的条目默认就是规则层：否则它会被当成流水，下一轮清掉。
@@ -84,6 +86,10 @@ class Lesson:
             base += f"  · evidence: {self.evidence}"
         if self.hits > 1:
             base += f"  · hits: {self.hits}"
+        if self.confidence != 1.0:
+            base += f"  · confidence: {self.confidence:g}"
+        if self.superseded_by:
+            base += f"  · superseded_by: {self.superseded_by}"
         return base
 
     @classmethod
@@ -109,12 +115,22 @@ class Lesson:
         status = STATUS_ACTIVE
         if "status:" in rest:
             status = rest.split("status:", 1)[1].split("·")[0].strip() or STATUS_ACTIVE
+        confidence = 1.0
+        if "confidence:" in rest:
+            try:
+                confidence = float(rest.split("confidence:", 1)[1].split("·")[0].strip())
+            except ValueError:
+                confidence = 1.0
+        superseded_by = ""
+        if "superseded_by:" in rest:
+            superseded_by = rest.split("superseded_by:", 1)[1].split("·")[0].strip()
         return cls(kind.strip(), trigger.strip(), rule.strip(), evidence, hits,
-                   layer, status)
+                   layer, status, confidence, superseded_by)
 
     @property
     def is_rule(self) -> bool:
-        return self.layer == LAYER_RULE and self.status == STATUS_ACTIVE
+        return (self.layer == LAYER_RULE and self.status == STATUS_ACTIVE
+                and not self.superseded_by)
 
 
 class LessonStore:
@@ -158,6 +174,7 @@ class LessonStore:
             if (existing.kind, _normalize(existing.trigger),
                     _normalize(existing.rule)) == key:
                 existing.hits += max(1, lesson.hits)
+                existing.confidence = max(existing.confidence, lesson.confidence)
                 self._rewrite(lessons)
                 return False
             # 近义归并只对事件层做：规则层是人工拍板的，不该被相似度合并掉。
@@ -174,18 +191,20 @@ class LessonStore:
         return True
 
     def add_rule(self, rule: str, trigger: str = "人工注入",
-                 kind: str = "manual") -> bool:
+                 kind: str = "manual", confidence: float = 1.0) -> bool:
         """人工注入一条规则（永久保留，除非被 retire）。"""
         return self.append(Lesson(kind=kind, trigger=trigger, rule=rule,
-                                  evidence=HUMAN_MARKER, layer=LAYER_RULE))
+                                  evidence=HUMAN_MARKER, layer=LAYER_RULE,
+                                  confidence=confidence))
 
-    def retire(self, rule_text: str) -> int:
+    def retire(self, rule_text: str, superseded_by: str = "") -> int:
         """机制修复后把规则标 retired：不再进上下文，但保留审计痕迹。"""
         lessons = self.all()
         changed = 0
         for index, item in enumerate(lessons):
             if item.is_rule and _normalize(rule_text) in _normalize(item.rule):
-                lessons[index] = replace(item, status=STATUS_RETIRED)
+                lessons[index] = replace(item, status=STATUS_RETIRED,
+                                         superseded_by=superseded_by)
                 changed += 1
         if changed:
             self._rewrite(lessons)

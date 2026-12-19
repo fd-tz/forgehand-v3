@@ -1,5 +1,6 @@
 """三层记忆（v1.8）：事件日志 / 两级视图 / 按需回读。"""
 import json
+import shutil
 
 from src.core import config as cfgmod
 from src.core import holes, langprofile, memory
@@ -292,3 +293,21 @@ def test_webui_events_and_project_switch(tmp_path):
     audit = memory.read_events(tmp_path, "__project__")
     assert audit and audit[-1]["hole"] == holes.PROJECT_ROOT_SELECT
     assert str(other) == audit[-1]["file"]
+
+
+def test_rounds_rebuild_from_events_after_views_deleted(tmp_path):
+    """唯一事实源：删掉整个 views 目录，仍能从 events 重建 rounds + project。"""
+    record = memory.build_round_record(
+        task_id="T-1", round_no=1, ok=False, reason="verify_failed",
+        segments="G01 WRITE×1", writes=["src/a.py"], thinking="卡在乘法",
+        verify="FAILED", assert_line="expected 12 actual 7", tokens=900,
+        elapsed_ms=4000, hash_of="b2f9c1")
+    assert memory.append_round(tmp_path, record) is True
+    shutil.rmtree(tmp_path / ".harness" / "views")
+    assert memory.rebuild_views(tmp_path).endswith("project.md")
+    rebuilt = memory.rounds(tmp_path)
+    assert len(rebuilt) == 1
+    assert rebuilt[0]["task_id"] == "T-1" and rebuilt[0]["round"] == 1
+    assert rebuilt[0]["reason"] == "verify_failed"
+    assert rebuilt[0]["hash"] == "b2f9c1"
+    assert "T-1 第 1 轮" in memory.project_view_path(tmp_path).read_text(encoding="utf-8")

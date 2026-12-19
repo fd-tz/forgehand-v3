@@ -157,15 +157,93 @@ def summary_line(record: dict[str, Any]) -> str:
     return " | ".join(parts)[:ROUND_LINE_CHARS]
 
 
+def _event_rounds(root: Path) -> dict[tuple[str, int], dict[str, Any]]:
+    """从 append-only 事件里提取轮摘要；同一 (task, round) 只取最后一条。"""
+    found: dict[tuple[str, int], dict[str, Any]] = {}
+    base = Path(root) / EVENTS_DIR
+    if not base.is_dir():
+        return found
+    for path in sorted(base.glob("*.jsonl")):
+        try:
+            lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError:
+            continue
+        for line in lines:
+            try:
+                item = json.loads(line)
+            except ValueError:
+                continue
+            if not isinstance(item, dict) or item.get("kind") != "round":
+                continue
+            record = item.get("record")
+            if not isinstance(record, dict):
+                record = {k: v for k, v in item.items()
+                          if k not in ("seq", "ts", "task_id", "kind")}
+            row = dict(record)
+            row.setdefault("task_id", item.get("task_id", ""))
+            row.setdefault("round", item.get("round", 0))
+            try:
+                key = (str(row.get("task_id", "")), int(row.get("round", 0)))
+            except (TypeError, ValueError):
+                continue
+            found[key] = row
+    return found
+
+
+def _migrate_rounds_to_events(root: Path, rows: list[dict[str, Any]]) -> None:
+    """旧版本只有 rounds.jsonl：首次重建时补写成 round 事件，之后不再依赖视图。"""
+    known = _event_rounds(root)
+    for record in rows:
+        try:
+            key = (str(record.get("task_id", "")), int(record.get("round", 0)))
+        except (TypeError, ValueError):
+            continue
+        if key in known:
+            continue
+        try:
+            append_event(root, key[0], {"kind": "round", "round": key[1],
+                                        "record": record})
+        except Exception:
+            pass
+
+
 def append_round(root: Path, record: dict[str, Any]) -> bool:
-    """追加一轮；同一 (task, round) 已存在就不重复写（可重放）。"""
-    if read_round(root, str(record.get("task_id", "")),
-                  int(record.get("round", 0))):
+    """追加一轮；先落 append-only 事件，再落可重建的一级视图。"""
+    task_id = str(record.get("task_id", ""))
+    try:
+        round_no = int(record.get("round", 0))
+    except (TypeError, ValueError):
+        round_no = 0
+    if read_round(root, task_id, round_no) or (task_id, round_no) in _event_rounds(root):
         return False
     payload = dict(record)
     payload["line"] = summary_line(record)
+    try:
+        append_event(root, task_id, {"kind": "round", "round": round_no,
+                                     "record": payload})
+    except Exception:
+        pass
     _append(Path(root) / ROUNDS_PATH, json.dumps(payload, ensure_ascii=False))
     return True
+
+
+def rebuild_rounds_from_events(root: Path) -> list[dict[str, Any]]:
+    """删掉 rounds 视图后，从 events 全量重建；旧视图有而 events 没有的记录先迁移。"""
+    _migrate_rounds_to_events(root, rounds(root))
+    records = _event_rounds(root)
+    rows = [records[key] for key in sorted(records)]
+    for row in rows:
+        row["line"] = summary_line(row)
+    path = Path(root) / ROUNDS_PATH
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temp = path.with_suffix(".tmp")
+        temp.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n"
+                               for row in rows), encoding="utf-8")
+        temp.replace(path)
+    except OSError:
+        return []
+    return rows
 
 
 def rounds(root: Path) -> list[dict[str, Any]]:
@@ -289,8 +367,9 @@ def update_project_view(root: Path, record: dict[str, Any]) -> bool:
 
 
 def rebuild_views(root: Path) -> str:
-    """把视图删掉、从事件与轮次视图重放重建（原文一点不脏）。"""
+    """从 events 重建 rounds + project；视图删除后仍可重放。"""
     path = project_view_path(root)
+    rebuild_rounds_from_events(root)
     path.unlink(missing_ok=True)
     for record in rounds(root):
         update_project_view(root, record)

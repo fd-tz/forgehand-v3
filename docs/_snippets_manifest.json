@@ -109,14 +109,14 @@
   },
   "lessons_append": {
     "rel_path": "src/harness/lessons.py",
-    "lines": "151-175",
-    "source_sha": "73d1e1503cbe9dc7049dacc8fd8a8611978949a63657bc59741acb7520b474a8",
+    "lines": "167-192",
+    "source_sha": "e96ae55ce880ddb77025c8b1c7a9f567707228d05e303d35cfb0af1d4d5a1ba3",
     "truncated": false
   },
   "lessons_context": {
     "rel_path": "src/harness/lessons.py",
-    "lines": "214-240",
-    "source_sha": "73d1e1503cbe9dc7049dacc8fd8a8611978949a63657bc59741acb7520b474a8",
+    "lines": "233-259",
+    "source_sha": "e96ae55ce880ddb77025c8b1c7a9f567707228d05e303d35cfb0af1d4d5a1ba3",
     "truncated": false
   },
   "loop_verify": {
