@@ -1,22 +1,22 @@
 # 锻匠 Forgehand · 测试快照 2026-12-19
 
 > 状态：**本地测试快照，暂不上传 GitHub Release。** 等 3.0 稳定后，再把这份快照作为测试版上传。
-> 源码：`f789dc8`（`rewrite/v3`，已推送）· 当前 GitHub 最新测试 Release 仍是 `v3.0.0-dev.8`（不包含本快照后续改动）。
+> 源码：`70de959`（`rewrite/v3`，已推送）· 当前 GitHub 最新测试 Release 仍是 `v3.0.0-dev.8`（不包含本快照后续改动）。
 
 ## 快照产物
 
 ```text
 Forgehand-v3-snapshot-20261219-Setup.exe
-71,197,753 字节
-SHA256 05874CE897A81F12451D14915208DC2008F33769A475B2B15018323507D05AEB
+71,205,460 字节
+SHA256 85C53CD5CE19A1EAA2DD3FA03895976E01F7EAEBC7174BD5B41BD20F00C94B0E
 
 Forgehand-v3-snapshot-20261219-Portable.zip
-92,822,928 字节
-SHA256 D1C848ACDFF4CAB1E1370C41F41C8D953E8581100D96571154ACA21CD722395B
+92,823,375 字节
+SHA256 261EF0C6FCF1FC58A2189B2830579F61651B1B952A3F7048BB18264D1288AD0E
 
 Forgehand-v3-snapshot-20261219-Linux.zip
-18,807,566 字节
-SHA256 83AB0B329ECB000AF55F907BFC3EB106A6EAB34799CD2CAEF0F33D7933B60229
+18,809,894 字节
+SHA256 FC51EDF5083CF5954EDDFFDAACD92C2E719226504BAF39809573E5BC79BDAB5A
 ```
 
 本地目录：
@@ -66,6 +66,12 @@ v3\dist\snapshot-2026-12-19\
   - EXE `1a82a9727246b2fea5efcdacd4710f98cce3e9e65729211a8419974659eae705`
 - 原混合目录归档为 `Forgehand_v2.4.0_发布包_OLD_MIXED_20261219`，未删除；
 - `隐患排查报告_2026-12-04.md` 顶部已加“5 个 P0 已修复”的复核注记。
+
+### 聊天修复
+
+- `deepseek-flash` 是思考模式；纯聊天显式发送 `thinking: {type: disabled}`，避免 max_tokens 全花在 reasoning 上导致 `content` 为空；
+- 实测“做一个贪吃蛇游戏，自由发挥”返回 7201 字符完整回答；
+- 聊天首次 max_tokens 提到 2048，空内容重试 4096。
 
 ## 已知边界
 
