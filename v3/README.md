@@ -1,6 +1,6 @@
 # Forgehand v3 · C# + C++ + Python 混合架构
 
-> 状态：`v3.0.0-dev.7` 测试版；C++ DLL 与 C# 宿主已编译通过，Windows 安装包已实测。
+> 状态：`v3.0.0-dev.8` 测试版；C++ DLL 与 C# 宿主已编译通过，Windows 安装包已实测。
 > 这是测试版，稳定性较差；稳定版在 `fd-tz/forgehand` 的 `v2.4.3`。
 
 ## 目标
