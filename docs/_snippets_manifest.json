@@ -229,14 +229,14 @@
   },
   "llm_chat": {
     "rel_path": "src/core/llm.py",
-    "lines": "71-81",
-    "source_sha": "5fd2856e857bb625808b0d73352971bc5b8e7534ae0c644697a158e5e336a079",
+    "lines": "71-82",
+    "source_sha": "e2784980d4aabe445729946e4ca3ab15a3ac3e633eec6fe5e97bd93506b19968",
     "truncated": false
   },
   "llm_parse": {
     "rel_path": "src/core/llm.py",
-    "lines": "204-247",
-    "source_sha": "5fd2856e857bb625808b0d73352971bc5b8e7534ae0c644697a158e5e336a079",
+    "lines": "209-252",
+    "source_sha": "e2784980d4aabe445729946e4ca3ab15a3ac3e633eec6fe5e97bd93506b19968",
     "truncated": false
   },
   "web_url": {
@@ -463,8 +463,8 @@
   },
   "llm_retry": {
     "rel_path": "src/core/llm.py",
-    "lines": "71-81",
-    "source_sha": "5fd2856e857bb625808b0d73352971bc5b8e7534ae0c644697a158e5e336a079",
+    "lines": "71-82",
+    "source_sha": "e2784980d4aabe445729946e4ca3ab15a3ac3e633eec6fe5e97bd93506b19968",
     "truncated": false
   },
   "progress_call": {

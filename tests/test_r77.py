@@ -14,6 +14,7 @@ def test_general_chat_uses_history(monkeypatch, tmp_path):
 
     def fake_chat(**kw):
         captured["messages"] = kw["messages"]
+        captured["thinking"] = kw.get("thinking")
         return _Result()
 
     monkeypatch.setattr(chat_api.llm, "chat", fake_chat)
@@ -28,6 +29,7 @@ def test_general_chat_uses_history(monkeypatch, tmp_path):
     assert roles[0] == "system"
     assert roles[-3:] == ["user", "assistant", "user"]
     assert captured["messages"][-1]["content"] == "继续"
+    assert captured["thinking"] == "disabled"
 
 
 def test_page_has_general_chat_entry():

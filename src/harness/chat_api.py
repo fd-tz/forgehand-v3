@@ -73,8 +73,9 @@ def reply(server, task_id: str, message: str,
         model=model.get("model", ""),
         base_url=model.get("base_url", ""),
         timeout=int(model.get("timeout_seconds", 120)),
-        max_tokens=800,
+        max_tokens=2048,
         tool_choice="none",
+        thinking="disabled",
     )
     reply_text = (result.content or "").strip()
     if not reply_text:
@@ -84,7 +85,7 @@ def reply(server, task_id: str, message: str,
             api_key=key, model=model.get("model", ""),
             base_url=model.get("base_url", ""),
             timeout=int(model.get("timeout_seconds", 120)),
-            max_tokens=800, tool_choice="none",
+            max_tokens=4096, tool_choice="none", thinking="disabled",
         )
         reply_text = (result.content or "").strip()
     if not reply_text:

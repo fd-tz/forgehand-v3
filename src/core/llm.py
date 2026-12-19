@@ -79,6 +79,7 @@ def chat(
     max_tokens: int = 0,
     max_total_backoff: float = 60.0,
     tools: list[dict[str, Any]] | None = None,
+    thinking: str = "",
 ) -> ChatResult:
     """发起一次非流式对话。返回 ChatResult；失败抛 LLMError。
 
@@ -93,6 +94,10 @@ def chat(
     # 留够正常一次工具调用的余量（4096），超出说明它在乱写，本就该截断。
     if max_tokens and max_tokens > 0:
         body["max_tokens"] = int(max_tokens)
+    # DeepSeek V4 默认会先输出 reasoning_content；纯聊天必须显式关闭思考，
+    # 否则"做一个贪吃蛇"这类问题会把 max_tokens 全部花在思考上，content 为空。
+    if thinking and ("deepseek" in str(base_url).lower() or "deepseek" in str(model).lower()):
+        body["thinking"] = {"type": "disabled" if thinking == "disabled" else "enabled"}
     if tools:
         body["tools"] = tools
         # 默认 auto，不是 required。实测 deepseek-flash 处于思考模式，
