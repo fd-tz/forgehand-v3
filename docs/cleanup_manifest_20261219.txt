@@ -1,0 +1,33 @@
+﻿清理时间：2026-12-19 20:32:01
+清理范围：C:\Temp 的旧 Forgehand 安装包/安装目录/日志；桌面\安装包 的旧 Forgehand 安装器
+
+已删除：
+C:\Temp\ForgehandV3Dev1
+C:\Temp\ForgehandV3Dev2
+C:\Temp\ForgehandV3Dev3
+C:\Temp\ForgehandV3Embed
+C:\Temp\ForgehandV3Final
+C:\Temp\ForgehandV3Final2
+C:\Temp\ForgehandV3Portable
+C:\Temp\ForgehandV3Test3
+C:\Temp\fh_final_test.log
+C:\Temp\fh_full_test.log
+C:\Temp\fh_importtime.log
+C:\Temp\fh_importtime2.log
+C:\Temp\fh_importtime3.log
+C:\Temp\fh_importtime4.log
+C:\Temp\fh_last_win.log
+C:\Temp\fh_v3dev1_setup.log
+C:\Temp\fh_v3_embed.log
+C:\Temp\fh_v3_setup3.log
+C:\Temp\Forgehand-dev3.exe
+C:\Temp\Forgehand-v3-dev2.exe
+C:\Temp\Forgehand-v3-final-setup.exe
+C:\Temp\Forgehand-v3-final2.exe
+C:\Temp\Forgehand-v3-Setup-embed.exe
+C:\Temp\Forgehand-v3-Setup.exe
+C:\Temp\Forgehand-v3.0.0-dev.1-Setup.exe
+C:\Users\Lenovo\Desktop\安装包\Forgehand-Setup.exe
+C:\Users\Lenovo\Desktop\安装包\Forgehand-Setup_1720.exe
+C:\Users\Lenovo\Desktop\安装包\Forgehand-Setup_20261129.exe
+共 28 项
