@@ -69,6 +69,15 @@ def main() -> int:
         "native_files": "native-files" in log,
         "startup_log_tail": log[-800:],
     }
+    # Inno Setup writes an uninstall registry entry; remove it before deleting the
+    # temp directory, otherwise the next install sees a ghost installation and exits 1.
+    uninstaller = install / "unins000.exe"
+    if uninstaller.is_file():
+        try:
+            subprocess.run([str(uninstaller), "/VERYSILENT", "/SUPPRESSMSGBOXES",
+                            "/NORESTART"], timeout=120)
+        except Exception:
+            pass
     report["ok"] = (result.returncode == 0 and host.returncode == 0
                     and not report["system_python_on_path"] and report["embedded_python"]
                     and report["engine_ready"] and report["ui_ready"]

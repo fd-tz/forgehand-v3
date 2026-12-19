@@ -481,6 +481,7 @@ body[data-theme="light"] .fh-btn--primary{color:#fff}
 .mdH{font-weight:700;margin:5px 0 1px;color:var(--ink)}
 .mdLi{margin:0;padding-left:12px;text-indent:-10px;line-height:1.7;color:var(--ink)}
 .msgBubble .cmd{display:block;white-space:pre-wrap;background:var(--field);border:1px solid var(--line);border-radius:7px;padding:7px 9px;margin:5px 0;font:12px/1.6 Consolas,monospace}
+.msgBubble pre.mdCode,.chatMsg pre.mdCode{white-space:pre;overflow:auto;background:var(--field);border:1px solid var(--line);border-radius:7px;padding:7px 9px;margin:5px 0;font:12px/1.6 Consolas,monospace;max-height:360px}
 .msgTools{display:flex;gap:8px;margin-top:6px;font-size:10px;color:var(--mut)}
 .msgTools button{padding:1px 6px;font-size:10px;border-radius:5px;color:var(--mut)}
 .chatWelcome{max-width:760px;margin:4vh auto 0;text-align:center;padding:10px 0}
@@ -2186,8 +2187,12 @@ function focusKey(){const el=$('cardKey');if(el){el.scrollIntoView({block:'cente
 function focusNewTask(){const el=$('newTitle');if(el){el.focus();el.scrollIntoView({block:'center'})}}
 function jumpSide(id){const el=$(id);if(el)el.scrollIntoView({block:'start',behavior:'smooth'})}
 function markdownish(text){
- let s=escHtml(text||'');
- s=s.replace(/```[a-zA-Z]*\n([\s\S]*?)```/g,(m,c)=>'<span class="cmd">'+c+'</span>');
+ let s=escHtml(String(text||'').replace(/\r\n?/g,'\n'));
+ const blocks=[];
+ // 代码块先抽成占位符；未闭合的围栏（模型截断）也按代码块渲染，别原样漏出。
+ s=s.replace(/```[^\n]*\n([\s\S]*?)(?:```|$)/g,(m,c)=>{
+  blocks.push(c);return '\u0000'+(blocks.length-1)+'\u0000';
+ });
  s=s.replace(/`([^`\n]+)`/g,'<b>$1</b>');
  s=s.replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>');
  s=s.replace(/^#{1,6}\s?(.*)$/gm,'<div class="mdH">$1</div>');
@@ -2195,6 +2200,7 @@ function markdownish(text){
  s=s.replace(/\n{2,}/g,'<br><br>').replace(/\n/g,'<br>');
  s=s.replace(/(<\/div>)<br>/g,'$1').replace(/<br>(<div class="md(?:H|Li)">)/g,'$1');
  s=s.replace(/(<br>){3,}/g,'<br><br>');
+ s=s.replace(/\u0000(\d+)\u0000/g,(m,i)=>'<pre class="mdCode"><code>'+blocks[Number(i)]+'</code></pre>');
  return s;
 }
 function renderAi(html){openDock('ai');$('aiBody').innerHTML=html}
