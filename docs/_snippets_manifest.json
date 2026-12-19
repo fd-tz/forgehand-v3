@@ -92,19 +92,19 @@
   "tasks_trans": {
     "rel_path": "src/harness/tasks.py",
     "lines": "20-26",
-    "source_sha": "d11bdc7153ee0a0d8371c56c1f81ed188c4a983b95b9745d623f63175fc39c76",
+    "source_sha": "60a918d971862d610ce10bc9b9e9cdea563b9e75d863b7cfbefd8521a57f1cc8",
     "truncated": false
   },
   "tasks_change": {
     "rel_path": "src/harness/tasks.py",
-    "lines": "348-366",
-    "source_sha": "d11bdc7153ee0a0d8371c56c1f81ed188c4a983b95b9745d623f63175fc39c76",
+    "lines": "349-367",
+    "source_sha": "60a918d971862d610ce10bc9b9e9cdea563b9e75d863b7cfbefd8521a57f1cc8",
     "truncated": false
   },
   "tasks_revise": {
     "rel_path": "src/harness/tasks.py",
-    "lines": "367-388",
-    "source_sha": "d11bdc7153ee0a0d8371c56c1f81ed188c4a983b95b9745d623f63175fc39c76",
+    "lines": "368-389",
+    "source_sha": "60a918d971862d610ce10bc9b9e9cdea563b9e75d863b7cfbefd8521a57f1cc8",
     "truncated": false
   },
   "lessons_append": {
@@ -337,8 +337,8 @@
   },
   "tasks_subtasks": {
     "rel_path": "src/harness/tasks.py",
-    "lines": "317-347",
-    "source_sha": "d11bdc7153ee0a0d8371c56c1f81ed188c4a983b95b9745d623f63175fc39c76",
+    "lines": "318-348",
+    "source_sha": "60a918d971862d610ce10bc9b9e9cdea563b9e75d863b7cfbefd8521a57f1cc8",
     "truncated": false
   },
   "loop_pipeline": {
@@ -362,7 +362,7 @@
   "tasks_can_resume": {
     "rel_path": "src/harness/tasks.py",
     "lines": "136-161",
-    "source_sha": "d11bdc7153ee0a0d8371c56c1f81ed188c4a983b95b9745d623f63175fc39c76",
+    "source_sha": "60a918d971862d610ce10bc9b9e9cdea563b9e75d863b7cfbefd8521a57f1cc8",
     "truncated": false
   },
   "test_blocked": {
@@ -637,14 +637,14 @@
   },
   "task_resumable": {
     "rel_path": "src/harness/tasks.py",
-    "lines": "162-172",
-    "source_sha": "d11bdc7153ee0a0d8371c56c1f81ed188c4a983b95b9745d623f63175fc39c76",
+    "lines": "162-173",
+    "source_sha": "60a918d971862d610ce10bc9b9e9cdea563b9e75d863b7cfbefd8521a57f1cc8",
     "truncated": false
   },
   "task_canresume": {
     "rel_path": "src/harness/tasks.py",
     "lines": "136-161",
-    "source_sha": "d11bdc7153ee0a0d8371c56c1f81ed188c4a983b95b9745d623f63175fc39c76",
+    "source_sha": "60a918d971862d610ce10bc9b9e9cdea563b9e75d863b7cfbefd8521a57f1cc8",
     "truncated": false
   },
   "loop_abort": {

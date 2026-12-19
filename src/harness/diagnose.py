@@ -25,6 +25,7 @@ SUGGESTIONS: dict[str, list[str]] = {
     "verify_failed": ["先看验收输出并修代码", "补验收断言", "回炉重造"],
     "stopped": ["补充条件或人工指令", "确认不要重跑旧方向", "再续跑"],
     "stalled": ["补人工指令，改变策略", "检查是否反复读同一文件", "拆小任务"],
+    "self_proof_failed": ["直接点续跑，让 AI 重新自证", "重复出现：换更强模型或拆小任务", "不需要手动改代码"],
 }
 
 ACTIONS: dict[str, str] = {
@@ -40,7 +41,16 @@ ACTIONS: dict[str, str] = {
     "verify_failed": "不能只续跑：先看验收输出修代码，或点回炉重造并填写重做建议。",
     "stopped": "这是人工强制停止；先补条件/指令，再点续跑。",
     "stalled": "没有有效写入：先补人工指令或换策略，再续跑。",
+    "self_proof_failed": "这是 AI 没给出可执行自证，不是用户代码错误；直接点续跑重试即可。",
+    "internal_error": "锻匠内部错误，不需要改你的代码；已记录。可以点续跑重试，重复出现请导出日志反馈。",
 }
+
+
+INTERNAL_ERROR_MARKERS = (
+    "NameError:", "UnboundLocalError:", "ImportError:", "ModuleNotFoundError:",
+    "AttributeError:", "TypeError:", "KeyError:", "IndexError:", "SyntaxError:",
+    "IndentationError:", "Traceback (most recent call last)",
+)
 
 
 def diagnose(task: Task) -> dict:
@@ -56,7 +66,11 @@ def diagnose(task: Task) -> dict:
                 "suggestions": [], "detail": task.note[:800],
                 "last_error": task.last_error}
 
-    reason = task.last_abort or ("verify_failed" if task.status == "blocked" else "")
+    # 内部异常不能伪装成"用户下一步要改的代码"：直接归为 internal_error。
+    last_error = str(getattr(task, "last_error", "") or "")
+    internal = any(marker in last_error for marker in INTERNAL_ERROR_MARKERS)
+    reason = "internal_error" if internal else (
+        task.last_abort or ("verify_failed" if task.status == "blocked" else ""))
     if task.status == "blocked" and not task.last_abort:
         reason = ("group_limit" if "12 组" in task.note else
                   next((r for r in RESUMABLE_REASONS if r in task.note), reason))
@@ -73,6 +87,11 @@ def diagnose(task: Task) -> dict:
         action = ACTIONS["verify_failed"]
     if not resumable:
         action += " 不要直接点续跑；修好后用“回炉重造”。"
+    error_id = ""
+    if last_error:
+        import hashlib
+        error_id = "fh-" + hashlib.sha1(
+            f"{task.id}|{last_error}".encode("utf-8")).hexdigest()[:8]
     return {
         "reason": reason,
         "status": task.status,
@@ -80,5 +99,7 @@ def diagnose(task: Task) -> dict:
         "action": action,
         "suggestions": tips,
         "detail": (task.note or "")[:800],
-        "last_error": task.last_error[:500],
+        "last_error": last_error[:500],
+        "internal": bool(internal),
+        "error_id": error_id,
     }

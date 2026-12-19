@@ -170,6 +170,7 @@ RESUMABLE_REASONS = (
     "llm_error",              # 网络 / Key / 服务端问题，不是任务本身的问题
     "stopped",                # 用户主动强制停止
     "stalled",                # 有动作但没有有效写入（v1.4）
+    "self_proof_failed",      # AI 没给出可执行自证，用户可重试
 )
 
 

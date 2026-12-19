@@ -1045,7 +1045,7 @@ function openTaskFile(e,id){
  const p=taskPath(id);if(p)openEditable(p);
 }
 let selectedTask="";
-const PLAIN_REASON={verify_failed:"自动验收没通过",budget_exceeded:"这次任务的额度用完了",step_limit:"这一轮的步数用完了",stalled:"卡住了，没有产生有效修改",llm_error:"模型连接失败",failed_hard:"重试到上限，已停止",group_limit:"这一轮动作太多，先停一下",loop_detected:"重复动作太多，先停一下",stopped:"你手动停止了",hook_failed:"任务开始前的准备步骤失败了"};
+const PLAIN_REASON={verify_failed:"自动验收没通过",budget_exceeded:"这次任务的额度用完了",step_limit:"这一轮的步数用完了",stalled:"卡住了，没有产生有效修改",llm_error:"模型连接失败",failed_hard:"重试到上限，已停止",group_limit:"这一轮动作太多，先停一下",loop_detected:"重复动作太多，先停一下",stopped:"你手动停止了",hook_failed:"任务开始前的准备步骤失败了",self_proof_failed:"AI 没有给出可执行自证",internal_error:"程序内部错误"};
 function plainReason(reason){return PLAIN_REASON[reason]||"任务停下来了";}
 async function viewWork(id){
  try{await post('/api/artifact',{task_id:id,action:'preview'});notify('已打开作品窗口');return}
@@ -1168,9 +1168,9 @@ async function showBlockedNotice(t){
   acts.push({label:'查看详情',run:()=>selectTask(t.id)});
   acts.push({label:'关闭'});
   showNotice('任务停止：'+t.id,
-   `<div><b>原因：</b>${esc(d.reason||t.status)}</div>
+   `<div><b>原因：</b>${esc(plainReason(d.reason||t.status))}</div>
     <div style="margin-top:6px"><b>下一步：</b>${esc(d.action)}</div>
-    ${d.last_error?`<div class="mut" style="margin-top:6px">最近错误：${esc(d.last_error)}</div>`:''}`,
+    ${d.internal?`<div class="mut" style="margin-top:6px">错误编号：${esc(d.error_id||'fh-internal')}（内部错误，不需要你改代码）</div>`:''}`,
    acts);
  }catch(e){notify('读取停止原因失败：'+e.message)}
 }

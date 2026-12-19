@@ -21,7 +21,7 @@ from ..core import config as cfgmod
 from ..core import shellmenu
 from ..core.control import ControlChannel
 from ..core import desktop, power
-from . import (balance, capabilities, chat_api, desktop_notify, editor_api, events_api, largefile, limits_api, log_export, media, project_map, quick_api, recheck, review_log, trace, diff_api, chat_store, plugin_api, dsh_skills, webauth,
+from . import (balance, capabilities, chat_api, desktop_notify, diagnose, editor_api, events_api, largefile, limits_api, log_export, media, project_map, quick_api, recheck, review_log, trace, diff_api, chat_store, plugin_api, dsh_skills, webauth,
                 workspace,
                 dsh_compat,
                 preflight,
@@ -296,7 +296,7 @@ class UIServer:
         return max(by_field, by_title)
     def diagnose_task(self, task_id: str) -> dict[str, Any]:
         task = self.store.get(task_id)
-        return dict(diagnose(task), task_id=task.id, title=task.title)
+        return dict(diagnose.diagnose(task), task_id=task.id, title=task.title)
     def set_key(self, key: str) -> str:
         """保存 Key；只返回存储方式，不回显 Key，也不写日志。"""
         text = str(key or "").strip()
