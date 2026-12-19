@@ -87,6 +87,18 @@ internal sealed class MainForm : Form
             _engine.EventReceived += ev =>
             {
                 var name = ev.TryGetProperty("event", out var e) ? e.GetString() : "?";
+                if (name == "events" && ev.TryGetProperty("data", out var data))
+                {
+                    try
+                    {
+                        var message = JsonSerializer.Serialize(new { type = "events", data });
+                        BeginInvoke(() =>
+                        {
+                            try { _web.CoreWebView2?.PostWebMessageAsJson(message); } catch { }
+                        });
+                    }
+                    catch { }
+                }
                 Log("engine-event " + name);
             };
             Log($"engine-started {sw.ElapsedMilliseconds}ms");

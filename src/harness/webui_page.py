@@ -1328,17 +1328,27 @@ function showBottom(name){
  if(name==='rounds')refreshEvents(true);
 }
 function clearChanges(){changes=[];lastSeq=0;$('changes').innerHTML='';refreshEvents(true)}
+let pipeEvents=false;
+function applyEvents(d,replace){
+ if(replace){changes=[];lastSeq=0}
+ for(const e of (d.events||[])){
+  lastSeq=Math.max(lastSeq,Number(e.seq)||0);
+  if(e.kind!=='project_select')changes.push(e);
+ }
+ if(changes.length>600)changes=changes.slice(-600);
+ renderChanges();renderAssets(d.assets||[]);renderRounds(d.rounds||[]);
+}
+if(window.chrome&&window.chrome.webview){
+ window.chrome.webview.addEventListener('message',e=>{
+  const m=e&&e.data;if(m&&m.type==='events'&&m.data){pipeEvents=true;applyEvents(m.data,true)}
+ });
+}
 async function refreshEvents(force){
  if(document.hidden)return;
+ if(pipeEvents&&!force)return;
  try{
   const d=await api('/api/events?after='+(force?0:lastSeq));
-  if(force){changes=[]}
-  for(const e of (d.events||[])){
-   lastSeq=Math.max(lastSeq,Number(e.seq)||0);
-   if(e.kind!=='project_select')changes.push(e);
-  }
-  if(changes.length>600)changes=changes.slice(-600);
-  renderChanges();renderAssets(d.assets||[]);renderRounds(d.rounds||[]);
+  applyEvents(d,!!force);
  }catch(e){}
 }
 function renderChanges(){

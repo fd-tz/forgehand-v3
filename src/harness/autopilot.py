@@ -22,6 +22,18 @@ def _report_path(root: Path) -> Path:
     return folder / ("autopilot_report_" + time.strftime("%Y%m%d_%H%M%S") + ".json")
 
 
+def _wal_append(root: Path, entry: dict) -> None:
+    """挂机每步 WAL 落盘；崩溃后可按任务/状态重放。"""
+    try:
+        path = Path(root) / ".harness" / "autopilot_wal.jsonl"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "a", encoding="utf-8") as handle:
+            handle.write(json.dumps({"ts": time.time(), **entry},
+                                    ensure_ascii=False) + "\n")
+    except OSError:
+        pass
+
+
 def run(server, loop, hours: float, max_tasks: int = 20,
         stop_event: threading.Event | None = None) -> dict:
     """在后台线程里推进队列；返回晨报，不抛任务异常。"""
@@ -65,9 +77,11 @@ def run(server, loop, hours: float, max_tasks: int = 20,
                 reason = "task_error"
                 continue
         task = loop.tasks.get(pending.id)
-        entries.append({"id": task.id, "title": task.title,
-                        "status": task.status,
-                        "abort": task.last_abort or ""})
+        entry = {"id": task.id, "title": task.title,
+                 "status": task.status,
+                 "abort": task.last_abort or ""}
+        entries.append(entry)
+        _wal_append(server.root, entry)
         if task.status in ("blocked", "failed_hard"):
             # failed_hard 是终态，不改状态；blocked 保留给人工看病历。
             continue

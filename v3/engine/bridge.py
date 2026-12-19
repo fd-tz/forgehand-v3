@@ -48,13 +48,19 @@ def _start_event_pump(server) -> None:
 
     def pump() -> None:
         after = 0.0
+        last_snapshot = ""
         while not _event_stop.is_set():
             try:
                 rows = server.logs(after)
                 for row in rows:
                     after = max(after, float(row.get("ts", 0) or 0))
                     _emit("log", row)
-            except Exception:  # noqa: BLE001 —— 日志读取失败不能打断任务
+                snapshot = server.events("", 0)
+                packed = json.dumps(snapshot, ensure_ascii=False, sort_keys=True)
+                if packed != last_snapshot:
+                    last_snapshot = packed
+                    _emit("events", snapshot)
+            except Exception:  # noqa: BLE001 —— 日志/事件读取失败不能打断任务
                 pass
             time.sleep(0.4)
 
