@@ -22,6 +22,8 @@ jobs:
         run: python -m pytest tests -q
       - name: v3 protocol tests
         run: python -m pytest v3/tests -q
+      - name: Verify plugin market signatures
+        run: python packaging/verify_market.py
 
   build-linux-host:
     runs-on: ubuntu-latest

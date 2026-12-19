@@ -62,7 +62,12 @@ def _decode_sig(raw: bytes) -> bytes:
 
 
 def _verify(raw: bytes, sig: bytes) -> dict:
-    plugin_signature.verify_data(raw, _decode_sig(sig))
+    signature = _decode_sig(sig)
+    try:
+        plugin_signature.verify_data(raw, signature)
+    except ValueError:
+        # 兼容旧索引按 CRLF 签名；统一按 LF 再验一次。
+        plugin_signature.verify_data(raw.replace(b"\r\n", b"\n"), signature)
     data = json.loads(raw.decode("utf-8"))
     if not isinstance(data, dict) or data.get("schema") != 1:
         raise ValueError("市场索引 schema 不支持")

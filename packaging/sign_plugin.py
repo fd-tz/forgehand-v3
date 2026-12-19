@@ -38,9 +38,12 @@ def package_digest(folder: Path) -> bytes:
     for item in sorted(Path(folder).rglob("*")):
         if not item.is_file() or item.name in ("signature.sig", ".installed.json"):
             continue
+        raw = item.read_bytes()
+        if b"\0" not in raw:
+            raw = raw.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
         h.update(item.relative_to(folder).as_posix().encode("utf-8"))
         h.update(b"\0")
-        h.update(item.read_bytes())
+        h.update(raw)
         h.update(b"\0")
     return h.digest()
 

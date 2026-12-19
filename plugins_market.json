@@ -9,7 +9,7 @@
       "author": "fd-tz",
       "description": "官方签名示例插件，只读展示/片段。",
       "download": "https://raw.githubusercontent.com/fd-tz/forgehand-v3/main/plugins_market/packages/html-starter.zip",
-      "sha256": "cf0d68c64f78531f2f46ccbc4839a79916e4fd62019ff22075327cbfdfeadac6",
+      "sha256": "060237170d8ba312de1eb36ee3572eab95c6b805d1c771d2f885903d3e23983f",
       "official": true,
       "min_app": "2.4.3"
     },
@@ -20,7 +20,7 @@
       "author": "fd-tz",
       "description": "官方签名示例插件，只读展示/片段。",
       "download": "https://raw.githubusercontent.com/fd-tz/forgehand-v3/main/plugins_market/packages/locale-it.zip",
-      "sha256": "c53185bd9c88042c6fc22a3203a107b6c3412f48ff1bdbcf93327d7a5deb6ce8",
+      "sha256": "d2863f7fef168f1f8ad46ed0a9ed5c8d504df44f39dbd50855863b697cc8cbbf",
       "official": true,
       "min_app": "2.4.3"
     },
@@ -31,7 +31,7 @@
       "author": "fd-tz",
       "description": "官方签名示例插件，只读展示/片段。",
       "download": "https://raw.githubusercontent.com/fd-tz/forgehand-v3/main/plugins_market/packages/python-snippets.zip",
-      "sha256": "b6ccaea4cc3522fee548d8cf6e95d3075ec9d482be6e423eeb8ae225f198b99f",
+      "sha256": "fab548fff05aecbe4b9f4306e2dc1d002961a72e9193ee659a0d6444c4b99799",
       "official": true,
       "min_app": "2.4.3"
     },
@@ -42,7 +42,7 @@
       "author": "fd-tz",
       "description": "Python 语言补全：常用片段，只读补全。",
       "download": "https://raw.githubusercontent.com/fd-tz/forgehand-v3/main/plugins_market/packages/language-python.zip",
-      "sha256": "f9f11d31333b3cd8a854af1f776964deef475e245a31f6e1c11928a68728bb2f",
+      "sha256": "74ab79e0b4d1ed2f9e83f5eae7fd8e0bd5e8a9a7a0c72fb9dc1c1f502d2e0a9a",
       "official": true,
       "min_app": "2.4.3"
     },
@@ -53,7 +53,7 @@
       "author": "fd-tz",
       "description": "C++ 语言补全：常用片段，只读补全。",
       "download": "https://raw.githubusercontent.com/fd-tz/forgehand-v3/main/plugins_market/packages/language-cpp.zip",
-      "sha256": "ee50371f9caf45147da029a5475893309c9ef2f9c6c09c169c2e49d79b16e546",
+      "sha256": "e5917e0b2628bb84b6d3b95db347f9f7d29fde108fa66096a7fc4f374ffc5992",
       "official": true,
       "min_app": "2.4.3"
     },
@@ -64,7 +64,7 @@
       "author": "fd-tz",
       "description": "HTML 语言补全：常用片段，只读补全。",
       "download": "https://raw.githubusercontent.com/fd-tz/forgehand-v3/main/plugins_market/packages/language-html.zip",
-      "sha256": "12bfc3f54acf2a2e57c54aa51461ab02a4ac5478483459693491e60c964d0e7a",
+      "sha256": "a76e346e6f31e0fc243d2ff33070d29a1302601846ca6af9a627a820aaf2abeb",
       "official": true,
       "min_app": "2.4.3"
     },
@@ -75,7 +75,7 @@
       "author": "fd-tz",
       "description": "Java 语言补全：常用片段，只读补全。",
       "download": "https://raw.githubusercontent.com/fd-tz/forgehand-v3/main/plugins_market/packages/language-java.zip",
-      "sha256": "6e19335afc1211c4c45500d2a312b271d5c9554221db84cd00c03bf17ea00add",
+      "sha256": "356a8a0fd5592bb7f20979dbe5ca8740fcc4db33d8a0c47bd37a4c74658de191",
       "official": true,
       "min_app": "2.4.3"
     }

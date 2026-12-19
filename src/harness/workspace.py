@@ -19,3 +19,18 @@ def initial_project(root: Path) -> Path | None:
     base = base.resolve()
     base.mkdir(parents=True, exist_ok=True)
     return base
+
+
+def project_allowed(target: Path, config: dict | None = None) -> bool:
+    """只允许用户主目录、临时目录或显式配置的根；阻止 /etc 等系统目录。"""
+    import tempfile
+    from pathlib import Path
+    resolved = Path(target).expanduser().resolve()
+    roots = [Path.home().resolve(), Path(tempfile.gettempdir()).resolve()]
+    cfg = (config or {}).get("security") or {}
+    for raw in cfg.get("allowed_project_roots") or []:
+        try:
+            roots.append(Path(str(raw)).expanduser().resolve())
+        except OSError:
+            continue
+    return any(resolved == root or root in resolved.parents for root in roots)

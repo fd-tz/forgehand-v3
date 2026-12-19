@@ -37,11 +37,11 @@ def test_resource_import_writes_plugin_event_and_replays(tmp_path):
 def test_endpoint_profiles_save_and_activate(tmp_path, monkeypatch):
     server = _server(tmp_path, monkeypatch)
     plugins_api.handle(server, {"action": "save", "name": "corp",
-                                "base_url": "https://llm.example/v1",
+                                "base_url": "https://api.deepseek.com/v1",
                                 "model": "corp-model"})
     assert plugins_api.handle(server, {"action": "profiles"})["profiles"] == ["corp"]
     plugins_api.handle(server, {"action": "activate", "name": "corp"})
-    assert server.config["model"]["base_url"] == "https://llm.example/v1"
+    assert server.config["model"]["base_url"] == "https://api.deepseek.com/v1"
     assert server.config["model"]["model"] == "corp-model"
     assert server.config["active_profile"] == "corp"
 

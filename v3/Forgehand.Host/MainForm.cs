@@ -44,6 +44,7 @@ internal sealed class MainForm : Form
     public MainForm()
     {
         Text = "Forgehand · 锻匠";
+        try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
         Width = 1280;
         Height = 820;
         MinimumSize = new Size(920, 600);

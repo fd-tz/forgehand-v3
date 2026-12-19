@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
+using System.Security.Cryptography;
 
 namespace Forgehand.Host.Linux;
 
@@ -8,6 +9,8 @@ internal static class Program
 {
     private static Process? _engine;
     private static long _nextId;
+    private static readonly string UiToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))
+        .TrimEnd('=').Replace('+', '-').Replace('/', '_');
     private static readonly object Gate = new();
 
     private static int Main(string[] args)
@@ -22,7 +25,7 @@ internal static class Program
             var ui = Request("ui.start", new { root, project });
             var url = ui.GetProperty("url").GetString() ?? "";
             Console.WriteLine($"Forgehand UI: {url}");
-            if (!selftest && !noOpen) OpenBrowser(url);
+            if (!selftest && !noOpen) OpenBrowser(url + "/?token=" + UiToken);
             if (selftest)
             {
                 Request("shutdown", new { });
@@ -73,6 +76,7 @@ internal static class Program
             StandardOutputEncoding = Encoding.UTF8,
             StandardErrorEncoding = Encoding.UTF8,
         };
+        psi.Environment["FORGEHAND_UI_TOKEN"] = UiToken;
         psi.Environment["FORGEHAND_WARM_UI"] = "1";
         psi.Environment["FORGEHAND_ROOT"] = root;
         psi.Environment["FORGEHAND_PROJECT"] = project;

@@ -13,6 +13,7 @@ DefaultDirName={localappdata}\Programs\ForgehandV3
 DefaultGroupName=Forgehand v3
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
+SetupIconFile=..\..\packaging\forgehand.ico
 OutputDir=..\dist
 OutputBaseFilename=Forgehand-v3-Setup
 Compression=lzma2

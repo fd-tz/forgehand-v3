@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from ..core import config as cfgmod
-from . import artifacts, plugin_events, projection
+from . import artifacts, plugin_events, projection, ui_settings
 
 
 def handle(server, data: dict) -> dict:
@@ -18,8 +18,10 @@ def handle(server, data: dict) -> dict:
         name = str(data.get("name") or "").strip()
         if not name:
             raise ValueError("Profile 名称不能为空")
+        base_url = ui_settings.validate_base_url(
+            str(data.get("base_url") or ""), server.config, strict=True)
         profiles[name] = {
-            "base_url": str(data.get("base_url") or "").strip(),
+            "base_url": base_url,
             "model": str(data.get("model") or "").strip(),
             "protocol": str(data.get("protocol") or "openai"),
         }
@@ -32,7 +34,8 @@ def handle(server, data: dict) -> dict:
             raise ValueError(f"Profile 不存在: {name}")
         profile = profiles[name]
         if profile.get("base_url"):
-            server.config["model"]["base_url"] = profile["base_url"]
+            server.config["model"]["base_url"] = ui_settings.validate_base_url(
+                str(profile["base_url"]), server.config, strict=True)
         if profile.get("model"):
             server.config["model"]["model"] = profile["model"]
         server.config["active_profile"] = name

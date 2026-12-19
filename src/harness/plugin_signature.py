@@ -15,16 +15,28 @@ KEY_BYTES = (PUBLIC_N.bit_length() + 7) // 8
 SHA256_DIGEST_INFO = bytes.fromhex("3031300d060960864801650304020105000420")
 
 
-def package_digest(folder: Path) -> bytes:
+def _canonical(raw: bytes) -> bytes:
+    """签名对象统一 LF；避免 Windows 签 CRLF、Linux 检出 LF 后验签失败。"""
+    if b"\0" in raw:
+        return raw
+    return raw.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+
+
+def _folder_digest(folder: Path, canonical: bool = True) -> bytes:
     h = hashlib.sha256()
     for item in sorted(Path(folder).rglob("*")):
         if not item.is_file() or item.name in ("signature.sig", ".installed.json"):
             continue
         h.update(item.relative_to(folder).as_posix().encode("utf-8"))
         h.update(b"\0")
-        h.update(item.read_bytes())
+        raw = item.read_bytes()
+        h.update(_canonical(raw) if canonical else raw)
         h.update(b"\0")
     return h.digest()
+
+
+def package_digest(folder: Path) -> bytes:
+    return _folder_digest(folder, canonical=True)
 
 
 def verify_digest(digest: bytes, raw: bytes) -> bool:
@@ -57,4 +69,9 @@ def verify(folder: Path) -> bool:
     sig_path = Path(folder) / "signature.sig"
     if not sig_path.is_file():
         return False
-    return verify_digest(package_digest(folder), sig_path.read_bytes())
+    raw = sig_path.read_bytes()
+    try:
+        return verify_digest(_folder_digest(folder, canonical=True), raw)
+    except ValueError:
+        # 兼容旧发布包：旧签名按 OS 原始换行计算。新签名统一走 canonical。
+        return verify_digest(_folder_digest(folder, canonical=False), raw)

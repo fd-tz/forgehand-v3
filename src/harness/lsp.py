@@ -36,6 +36,12 @@ KIND = {1: "text", 2: "method", 3: "function", 4: "constructor", 5: "field",
         11: "unit", 12: "value", 13: "enum", 14: "keyword", 15: "snippet",
         16: "color", 17: "file", 18: "reference", 19: "folder", 20: "enum_member",
         21: "constant", 22: "struct", 23: "event", 24: "operator", 25: "type"}
+ALLOWED_SERVERS = {
+    "pyright-langserver", "pyright-langserver.exe", "clangd", "clangd.exe",
+    "vscode-html-language-server", "vscode-html-language-server.exe",
+    "jdtls", "jdtls.exe", "typescript-language-server",
+    "typescript-language-server.exe", "clangd.cmd", "pyright-langserver.cmd",
+}
 MAX_TEXT = 1_500_000
 _CACHE: dict[tuple[str, str], "LspClient"] = {}
 
@@ -59,6 +65,8 @@ def _server(config: dict, lang: str) -> dict | None:
     if not isinstance(command, list) or not command:
         return None
     if not shutil.which(str(command[0])):
+        return None
+    if Path(str(command[0])).name.lower() not in ALLOWED_SERVERS:
         return None
     return {"command": [str(x) for x in command],
             "language_id": str(spec.get("language_id") or lang)}

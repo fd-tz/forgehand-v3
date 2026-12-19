@@ -47,12 +47,12 @@ class UIServer:
         # System32 / 快捷方式里的别处，按 cwd 解析会指到不存在的目录。
         if project is None:
             project = workspace.initial_project(self.root)
+        if project is not None and not workspace.project_allowed(Path(project), config): raise ValueError("项目路径不在允许范围；请用桌面工作区或配置 security.allowed_project_roots")
         raw_project = Path(project or config.get("workspace") or ".")
         if not raw_project.is_absolute():
             raw_project = self.root / raw_project
         self.project = raw_project.resolve()
-        self.auth_token = str(auth_token or webauth.new_token())
-        # FH-02: 正常 --ui（8787）和打包版强制鉴权；port=0 仅供测试。
+        self.auth_token = str(auth_token or webauth.new_token()); # FH-02: 正常/打包强制鉴权；port=0 仅供测试。
         self.auth_required = bool(config.get("ui", {}).get("auth", True) and (getattr(sys, "frozen", False) or port != 0))
         self.port = port; self.lock = threading.Lock()
         self.runner: threading.Thread | None = None
@@ -152,13 +152,13 @@ class UIServer:
         """
         if not self.url:
             raise ValueError("工作台还没启动")
-        return desktop.open_secondary(self.url)
+        return desktop.open_secondary(getattr(self, "launch_url", "") or self.url)
     # ---------- 项目 / 任务 ----------
     def set_project(self, path: str) -> Path:
         """切换项目根 = **重建上下文**（任务库 / 控制通道 / 结果），不是改字符串。"""
         target = Path(path).expanduser().resolve()
-        if not target.is_dir():
-            raise ValueError(f"目录不存在: {target}")
+        if not target.is_dir(): raise ValueError(f"目录不存在: {target}")
+        if not workspace.project_allowed(target, self.config): raise ValueError("项目路径不在允许范围；请用桌面工作区或配置 security.allowed_project_roots")
         self.project = target
         self.store = TaskStore(self.root / ".harness" / "tasks.json")
         # 启动时恢复上次进程留下的 in_progress，避免界面永远显示“运行中”。
@@ -576,7 +576,9 @@ class UIServer:
                         body = PAGE.encode("utf-8")
                         self.send_response(200)
                         self.send_header("Content-Type", "text/html; charset=utf-8")
-                        self.send_header("Set-Cookie", webauth.cookie(outer.auth_token))
+                        # 只有带正确 token 的启动 URL 才下发 Cookie；匿名 GET / 不再发凭据。
+                        supplied = query.get("token", [""])[0]
+                        if outer.auth_required and webauth.safe_equal(supplied, outer.auth_token): self.send_header("Set-Cookie", webauth.cookie(outer.auth_token))
                         self.send_header("Content-Length", str(len(body)))
                         self.end_headers()
                         self.wfile.write(body)
@@ -789,7 +791,7 @@ class UIServer:
             raise OSError(f"端口 {self.port}-{self.port + 19} 都被占用") from last_error
         thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         thread.start()
-        self.url = f"http://{host}:{self.server.server_address[1]}"
+        self.url = f"http://{host}:{self.server.server_address[1]}"; self.launch_url = f"{self.url}/?token={self.auth_token}"
         return self.url
     def stop(self) -> None:
         if self.server:

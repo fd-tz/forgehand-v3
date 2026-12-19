@@ -52,7 +52,8 @@ def _server(tmp_path: Path) -> dict:
         "command": [sys.executable, str(script)], "language_id": "python"}}}}
 
 
-def test_fake_lsp_completion(tmp_path: Path):
+def test_fake_lsp_completion(tmp_path: Path, monkeypatch):
+    monkeypatch.setattr(lsp, "ALLOWED_SERVERS", {"python.exe", "python"})
     root = tmp_path / "proj"
     root.mkdir()
     file = root / "main.py"
@@ -64,13 +65,15 @@ def test_fake_lsp_completion(tmp_path: Path):
     assert data["items"][0]["insert"] == "alpha"
 
 
-def test_status_reports_command(tmp_path: Path):
+def test_status_reports_command(tmp_path: Path, monkeypatch):
+    monkeypatch.setattr(lsp, "ALLOWED_SERVERS", {"python.exe", "python"})
     data = lsp.status(tmp_path, _server(tmp_path))
     assert data["servers"]["python"]["available"] is True
     assert "fake_lsp.py" in data["servers"]["python"]["command"]
 
 
-def test_concurrent_completion_requests_do_not_cross(tmp_path: Path):
+def test_concurrent_completion_requests_do_not_cross(tmp_path: Path, monkeypatch):
+    monkeypatch.setattr(lsp, "ALLOWED_SERVERS", {"python.exe", "python"})
     root = tmp_path / "proj"
     root.mkdir()
     file = root / "main.py"
@@ -97,3 +100,9 @@ def test_concurrent_completion_requests_do_not_cross(tmp_path: Path):
         assert all([x["label"] for x in row] == ["alpha", "beta"] for row in results)
     finally:
         client.close()
+
+
+def test_shell_command_not_in_allowlist(tmp_path: Path):
+    data = lsp.status(tmp_path, {"lsp": {"servers": {"python": {
+        "command": ["sh", "-c", "echo nope"], "language_id": "python"}}}})
+    assert data["servers"]["python"]["available"] is False

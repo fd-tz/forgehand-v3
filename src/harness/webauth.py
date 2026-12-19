@@ -11,6 +11,10 @@ def new_token() -> str:
     return secrets.token_urlsafe(32)
 
 
+def safe_equal(a: str, b: str) -> bool:
+    return bool(a) and bool(b) and hmac.compare_digest(str(a), str(b))
+
+
 def cookie(token: str) -> str:
     return f"fh_auth={token}; HttpOnly; SameSite=Strict; Path=/"
 

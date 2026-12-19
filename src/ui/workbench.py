@@ -65,6 +65,7 @@ def _run_workbench(root: Path, cfg: dict[str, Any], port: int = 8787,
         if runtime.is_frozen() and not runtime.has_console():
             desktop.message_box(f"工作台启动失败：{exc}\n（端口 {port} 可能被占用）")
         return 1
+    launch_url = getattr(server, "launch_url", "") or url
     ui.ok(f"Web 工作台: {url}")
     ui_cfg = cfg.get("ui") or {}
     mode = window or str(ui_cfg.get("window", "auto"))
@@ -79,7 +80,7 @@ def _run_workbench(root: Path, cfg: dict[str, Any], port: int = 8787,
         if mode in ("app", "browser"):
             runtime.close_splash()
         used = desktop.open_window(
-            url, "Forgehand", mode=mode,
+            launch_url, "Forgehand", mode=mode,
             width=int(ui_cfg.get("width", 1440)),
             height=int(ui_cfg.get("height", 900)),
             on_start=runtime.close_splash)
@@ -89,9 +90,9 @@ def _run_workbench(root: Path, cfg: dict[str, Any], port: int = 8787,
         server.stop()
         if runtime.is_frozen() and not runtime.has_console():
             # 窗口版没有控制台，错误只能弹框；顺带把地址给出去。
-            desktop.message_box(f"独立窗口打不开：{exc}\n\n可手动访问 {url}")
+            desktop.message_box(f"独立窗口打不开：{exc}\n\n可手动访问 {launch_url}")
             return 1
-        ui.ok(f"请手动访问 {url}；Ctrl+C 停止")
+        ui.ok(f"请手动访问 {launch_url}；Ctrl+C 停止")
         used = "browser"
     if used == "browser":
         ui.warn("当前是浏览器窗口（依赖浏览器）。"

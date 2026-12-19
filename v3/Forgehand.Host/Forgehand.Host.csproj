@@ -10,6 +10,7 @@
     <RootNamespace>Forgehand.Host</RootNamespace>
     <Version>3.0.0-dev.8</Version>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationIcon>..\..\packaging\forgehand.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
