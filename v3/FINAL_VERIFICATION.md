@@ -6,7 +6,7 @@
 
 ```text
 python -m compileall -q src v3     exit 0
-pytest tests -q                    945 passed
+pytest tests -q                    946 个测试函数 / 962 个 pytest 用例
 pytest v3/tests -q                 10 passed
 ruff check ...                     All checks passed
 v3/selftest.py                     exit 0
