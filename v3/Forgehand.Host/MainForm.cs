@@ -75,7 +75,7 @@ internal sealed class MainForm : Form
         {
             var root = FindProjectRoot();
             // 引擎与 WebView2 并行启动；UI 服务在引擎就绪后再开，避免抢 WebView2 初始化。
-            var project = Environment.GetEnvironmentVariable("FORGEHAND_PROJECT") ?? root;
+            var project = FindWorkspace(root);
             _currentProject = project;
             var engineTask = Task.Run(() => EngineClient.Start(root, project));
             await _web.EnsureCoreWebView2Async();
@@ -181,7 +181,7 @@ internal sealed class MainForm : Form
     private void ScanProject()
     {
         var project = string.IsNullOrEmpty(_currentProject)
-            ? Environment.GetEnvironmentVariable("FORGEHAND_PROJECT") ?? FindProjectRoot()
+            ? FindWorkspace(FindProjectRoot())
             : _currentProject;
         _ = Task.Run(() =>
         {
@@ -231,6 +231,19 @@ internal sealed class MainForm : Form
                 $"{DateTime.Now:HH:mm:ss.fff} {message}{Environment.NewLine}");
         }
         catch { }
+    }
+
+    private static string FindWorkspace(string root)
+    {
+        var env = Environment.GetEnvironmentVariable("FORGEHAND_PROJECT");
+        if (!string.IsNullOrWhiteSpace(env) && Directory.Exists(env)) return env;
+        var desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+        if (string.IsNullOrWhiteSpace(desktop))
+            desktop = Path.Combine(Environment.GetFolderPath(
+                Environment.SpecialFolder.UserProfile), "Desktop");
+        var workspace = Path.Combine(desktop, "锻匠工作区");
+        Directory.CreateDirectory(workspace);
+        return workspace;
     }
 
     private static string FindProjectRoot()
