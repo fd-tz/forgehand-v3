@@ -482,6 +482,7 @@ body[data-theme="light"] .fh-btn--primary{color:#fff}
 .mdLi{margin:0;padding-left:12px;text-indent:-10px;line-height:1.7;color:var(--ink)}
 .msgBubble .cmd{display:block;white-space:pre-wrap;background:var(--field);border:1px solid var(--line);border-radius:7px;padding:7px 9px;margin:5px 0;font:12px/1.6 Consolas,monospace}
 .msgBubble pre.mdCode,.chatMsg pre.mdCode{white-space:pre;overflow:auto;background:var(--field);border:1px solid var(--line);border-radius:7px;padding:7px 9px;margin:5px 0;font:12px/1.6 Consolas,monospace;max-height:360px}
+.mdCode .tok-k{color:#ff9d6c}.mdCode .tok-s{color:#a5d6a7}.mdCode .tok-c{color:#7f8c8d;font-style:italic}.mdCode .tok-n{color:#f6c177}.mdCode .tok-t{color:#7dd3fc}
 .msgTools{display:flex;gap:8px;margin-top:6px;font-size:10px;color:var(--mut)}
 .msgTools button{padding:1px 6px;font-size:10px;border-radius:5px;color:var(--mut)}
 .chatWelcome{max-width:760px;margin:4vh auto 0;text-align:center;padding:10px 0}
@@ -2192,12 +2193,32 @@ function guideTab(name){for(const b of document.querySelectorAll('#guide .guideN
 function focusKey(){const el=$('cardKey');if(el){el.scrollIntoView({block:'center'});const d=el.querySelector('details');if(d)d.open=true}}
 function focusNewTask(){const el=$('newTitle');if(el){el.focus();el.scrollIntoView({block:'center'})}}
 function jumpSide(id){const el=$(id);if(el)el.scrollIntoView({block:'start',behavior:'smooth'})}
+function hlCode(code,lang){
+ const l=String(lang||'').toLowerCase();
+ const py=/(^|\n)\s*#|\bdef\b|\bimport\b|\bfrom\b/.test(code)&&(l===''||l==='py'||l==='python');
+ const hash=l==='py'||l==='python'||l==='sh'||l==='bash'||l==='shell';
+ const comment=hash?'#[^\n]*':(l==='html'?'&lt;!--[\\s\\S]*?--&gt;':'/\\*[\\s\\S]*?\\*/|//[^\\n]*');
+ const kw={
+  python:'def class import from return if elif else for in while try except finally with as pass break continue lambda yield raise assert async await None True False and or not is',
+  javascript:'const let var function return if else for while try catch finally class new await async import from export default null true false typeof instanceof this',
+  java:'public private protected class interface enum record static final void int long double boolean String new return if else for while try catch finally throw throws extends implements package import null true false',
+  cpp:'int double char bool void auto const static class struct public private protected include define if else for while return new delete namespace using template typename true false nullptr',
+  html:'',css:''
+ }[l]||'function return if else for while const let var class new import from def public private static void int true false null';
+ const kws=String(kw).split(/\s+/).filter(Boolean).join('|');
+ let re;
+ try{re=new RegExp('('+[comment,'"(?:\\\\.|[^"\\\\])*"',"'(?:\\\\.|[^'\\\\])*'",'`(?:\\\\.|[^`\\\\])*`',l==='html'?'&lt;\\/?[a-zA-Z][\\w:-]*':'','\\b(?:'+kws+')\\b','\\b\\d+(?:\\.\\d+)?\\b'].filter(Boolean).join('|')+')','g')}catch(e){return code}
+ return code.replace(re,m=>{
+  let cls='k';if(m.startsWith('#')||m.startsWith('//')||m.startsWith('&lt;!--')||m.startsWith('/*'))cls='c';else if(m[0]==='"'||m[0]==="'"||m[0]==='`')cls='s';else if(/^\d/.test(m))cls='n';else if(m.startsWith('&lt;'))cls='t';
+  return '<span class="tok-'+cls+'">'+m+'</span>';
+ });
+}
 function markdownish(text){
  let s=escHtml(String(text||'').replace(/\r\n?/g,'\n'));
  const blocks=[];
  // 代码块先抽成占位符；未闭合的围栏（模型截断）也按代码块渲染，别原样漏出。
- s=s.replace(/```[^\n]*\n([\s\S]*?)(?:```|$)/g,(m,c)=>{
-  blocks.push(c);return '\u0000'+(blocks.length-1)+'\u0000';
+ s=s.replace(/```([^\n]*)\n([\s\S]*?)(?:```|$)/g,(m,lang,c)=>{
+  blocks.push({lang,code:c});return '\u0000'+(blocks.length-1)+'\u0000';
  });
  s=s.replace(/`([^`\n]+)`/g,'<b>$1</b>');
  s=s.replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>');
@@ -2206,7 +2227,7 @@ function markdownish(text){
  s=s.replace(/\n{2,}/g,'<br><br>').replace(/\n/g,'<br>');
  s=s.replace(/(<\/div>)<br>/g,'$1').replace(/<br>(<div class="md(?:H|Li)">)/g,'$1');
  s=s.replace(/(<br>){3,}/g,'<br><br>');
- s=s.replace(/\u0000(\d+)\u0000/g,(m,i)=>'<pre class="mdCode"><code>'+blocks[Number(i)]+'</code></pre>');
+ s=s.replace(/\u0000(\d+)\u0000/g,(m,i)=>{const b=blocks[Number(i)];return '<pre class="mdCode"><code>'+hlCode(b.code,b.lang)+'</code></pre>'});
  return s;
 }
 function renderAi(html){openDock('ai');$('aiBody').innerHTML=html}
