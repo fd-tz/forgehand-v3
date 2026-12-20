@@ -81,3 +81,29 @@ def test_general_chat_can_create_task(monkeypatch, tmp_path):
     assert data["action"] == "create_task" and data["task_id"] == "UI-001"
     assert started == ["UI-001"]
     assert server.store.tasks[0].title == "修贪吃蛇"
+
+
+def test_truncated_tool_args_retry_with_more_tokens(monkeypatch, tmp_path):
+    from src.harness import chat_api
+    from src.core import config as cfgmod
+    monkeypatch.setattr(cfgmod, "get_api_key", lambda: "sk-test")
+    calls = []
+    class Bad:
+        content = ""
+        tool_calls = [{"name": "write_file", "arguments": '{"path":"snake.html","content":"'}]
+    class Good:
+        content = ""
+        tool_calls = [{"name": "write_file", "arguments": json.dumps({
+            "path": "snake.html", "content": "<html>ok</html>"})}]
+    def fake_chat(**kw):
+        calls.append(kw.get("max_tokens"))
+        return Good() if kw.get("max_tokens") == 16384 else Bad()
+    monkeypatch.setattr(chat_api.llm, "chat", fake_chat)
+    written = {}
+    server = SimpleNamespace(config={"model": {"model": "m", "base_url": "u"}}, store=None,
+                             safe_path=lambda rel: tmp_path / rel,
+                             write_file=lambda path, content: written.update(path=path, content=content))
+    data = chat_api.reply(server, "", "做一款贪吃蛇")
+    assert data["action"] == "write_file"
+    assert calls == [8192, 16384]
+    assert written["path"] == "snake.html"

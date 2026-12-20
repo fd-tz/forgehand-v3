@@ -93,16 +93,45 @@ def reply(server, task_id: str, message: str,
         model=model.get("model", ""),
         base_url=model.get("base_url", ""),
         timeout=int(model.get("timeout_seconds", 120)),
-        max_tokens=4096,
+        max_tokens=8192,
         tool_choice="auto" if task is None else "none",
         tools=CHAT_TOOLS if task is None else None,
         thinking="disabled",
     )
-    tool_call = result.tool_calls[0] if getattr(result, "tool_calls", None) else None
+    def _tool_call(res):
+        return res.tool_calls[0] if getattr(res, "tool_calls", None) else None
+
+    def _parse_tool(call):
+        try:
+            return call.get("name"), json.loads(call.get("arguments") or "{}")
+        except (ValueError, TypeError) as exc:
+            raise ValueError("工具参数不完整") from exc
+
+    tool_call = _tool_call(result)
     if tool_call and task is None:
         try:
-            args = json.loads(tool_call.get("arguments") or "{}")
-            name = tool_call.get("name")
+            name, args = _parse_tool(tool_call)
+        except ValueError:
+            # 模型生成大文件时可能把 tool arguments 截断；提高 token 再试一次。
+            try:
+                retry_messages = messages + [{
+                    "role": "user",
+                    "content": "上一次工具调用参数不是合法 JSON（可能被截断）。请重新生成完整合法的 JSON，write_file 必须包含完整 content；不要输出半截参数。"}]
+                result = llm.chat(
+                    messages=retry_messages, api_key=key,
+                    model=model.get("model", ""), base_url=model.get("base_url", ""),
+                    timeout=int(model.get("timeout_seconds", 120)), max_tokens=16384,
+                    tool_choice="auto", tools=CHAT_TOOLS, thinking="disabled",
+                )
+                tool_call = _tool_call(result)
+                if tool_call is None:
+                    return {"task_id": "", "reply": "模型没有生成完整文件，请再发一次。",
+                            "action": "error", "files": []}
+                name, args = _parse_tool(tool_call)
+            except Exception:
+                return {"task_id": "", "reply": "文件没有生成成功：模型返回的参数不完整，请再发一次。",
+                        "action": "error", "files": []}
+        try:
             if name == "write_file":
                 path = str(args.get("path") or "").strip()
                 content = str(args.get("content") or "")
@@ -131,8 +160,8 @@ def reply(server, task_id: str, message: str,
                     started = True
                 return {"task_id": tid, "reply": f"已创建工作任务「{title}」并{'启动' if started else '加入队列'}。",
                         "action": "create_task", "files": [], "started": started}
-        except Exception as exc:  # noqa: BLE001 —— 工具失败回给用户，不把异常抛出
-            return {"task_id": "", "reply": f"动作没有执行成功：{exc}", "action": "error", "files": []}
+        except Exception:  # noqa: BLE001 —— 工具失败回给用户，不把异常抛出
+            return {"task_id": "", "reply": "文件/任务没有生成成功：参数或路径不合法，请再发一次。", "action": "error", "files": []}
     reply_text = (result.content or "").strip()
     if not reply_text:
         result = llm.chat(
