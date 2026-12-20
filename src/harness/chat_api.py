@@ -212,3 +212,19 @@ def session_reply(server, chat_id: str, message: str) -> dict:
     chat_store.append(server.root, chat_id, "user", message)
     chat_store.append(server.root, chat_id, "assistant", result.get("reply", ""))
     return {"chat_id": chat_id, **result}
+
+
+def task_session_reply(server, task_id: str, message: str,
+                       skills: list | None = None) -> dict:
+    """任务对话：先读持久化历史，再回答并落盘；切换任务/刷新后可恢复。"""
+    task_id = str(task_id or "")
+    if not task_id:
+        raise ValueError("缺少 task_id")
+    task = server.store.get(task_id)
+    if task is None:
+        raise ValueError(f"任务不存在: {task_id}")
+    history = chat_store.task_load(server.root, task_id).get("messages") or []
+    result = reply(server, task_id, message, history, skills or [])
+    chat_store.task_append(server.root, task_id, "user", message)
+    chat_store.task_append(server.root, task_id, "assistant", result.get("reply", ""))
+    return {"task_id": task_id, **result}

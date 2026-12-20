@@ -95,3 +95,29 @@ def _prune(root: Path) -> None:
             path.unlink()
         except OSError:
             pass
+
+
+def _task_file(root: Path, task_id: str) -> Path:
+    return _root(root).parent / "task_chats" / (_safe(task_id) + ".json")
+
+
+def task_load(root: Path, task_id: str) -> dict:
+    path = _task_file(root, task_id)
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {"messages": []}
+    except (OSError, ValueError):
+        return {"messages": []}
+
+
+def task_append(root: Path, task_id: str, role: str, content: str) -> dict:
+    """任务对话落盘；和通用 chat 分开，避免把任务上下文混进闲聊列表。"""
+    data = task_load(root, task_id)
+    data["messages"] = list(data.get("messages") or [])
+    data["messages"].append({"role": role, "content": str(content or ""),
+                             "ts": time.time()})
+    data["messages"] = data["messages"][-MAX_MESSAGES:]
+    path = _task_file(root, task_id)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    return data

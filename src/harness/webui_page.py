@@ -2059,6 +2059,12 @@ async function syncChatTask(id,status){
  if($('fullChatMeta'))$('fullChatMeta').textContent=`${id} · ${status||st.status||''} · 可以追问，也可以去详情页「继续修改」`;
  if(chatTask!==id){chatSessionId='';chatTask=id;chatHistory=[];chatThread=[];for(const bid of ['chatMsgs','fullChatMsgs']){if($(bid))$(bid).innerHTML=''}}
  renderChatConvs();
+ if(!chatHistory.length){
+  try{const d=await api('/api/task-chat?task_id='+encodeURIComponent(id));
+   for(const m of (d.messages||[]))chatAdd(m.role,m.content);
+   if((d.messages||[]).length)chatHistory.push({kind:'persisted'});
+  }catch(e){}
+ }
  if(chatHistory.some(x=>x.kind==='summary'))return;
  if(status!=='done'&&status!=='blocked'){
   if(!chatHistory.length){chatHistory.push({kind:'intro'});chatAdd('assistant',`已选择任务「${st.title||id}」。当前状态：${status||st.status||''}。你可以直接追问，或去详情页继续修改。`)}

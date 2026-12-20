@@ -64,7 +64,6 @@ class UIServer:
         self.url = ""
         self.desktop_notify = bool(config.get("ui", {}).get("desktop_notifications", True))
         # 没配 Key 时 get_api_key() 会抛异常 —— 工作台必须能在"还没填 Key"
-        # 的状态下打开（Key 就是在页面里填的），不能因为它起不来。
         try:
             self.key_configured = bool(cfgmod.get_api_key())
         except Exception:
@@ -629,6 +628,7 @@ class UIServer:
                     elif parsed.path == "/api/dsh-skills": self._json({"skills": dsh_skills.listing(outer.root)})
                     elif parsed.path.startswith("/api/plugin-"): self._json(plugin_api.handle_get(outer, parsed.path, query))
                     elif parsed.path == "/api/chat/history": self._json({"chat": chat_store.load(outer.root, query.get("chat_id", [""])[0])})
+                    elif parsed.path == "/api/task-chat": self._json({"messages": chat_store.task_load(outer.root, query.get("task_id", [""])[0]).get("messages", [])})
                     elif parsed.path == "/api/diff": self._json(diff_api.show(outer, query.get("task_id", [""])[0]))
                     elif parsed.path == "/api/dsh": self._json(dsh_compat.scan(outer.project))
                     elif parsed.path == "/api/capabilities": self._json(capabilities.build(outer.root, outer.config))
@@ -722,7 +722,7 @@ class UIServer:
                     elif self.path == "/api/dsh-skill-install": self._json({"ok": True, **dsh_skills.install(outer.root, str(data.get("path", "")))})
                     elif self.path == "/api/dsh-skill-remove": self._json({"ok": True, "removed": dsh_skills.remove(outer.root, str(data.get("id", "")))})
                     elif self.path.startswith("/api/plugin-"): self._json(plugin_api.handle_post(outer, self.path, data))
-                    elif self.path == "/api/chat": self._json({"ok": True, **(chat_api.session_reply(outer, str(data["chat_id"]), str(data.get("message", ""))) if data.get("chat_id") else chat_api.reply(outer, str(data.get("task_id", "")), str(data.get("message", "")), data.get("history") or [], data.get("skills") or []))})
+                    elif self.path == "/api/chat": self._json({"ok": True, **(chat_api.session_reply(outer, str(data["chat_id"]), str(data.get("message", ""))) if data.get("chat_id") else (chat_api.task_session_reply(outer, str(data.get("task_id", "")), str(data.get("message", "")), data.get("skills") or []) if data.get("task_id") else chat_api.reply(outer, "", str(data.get("message", "")), data.get("history") or [], data.get("skills") or [])))})
                     elif self.path == "/api/shell-menu": self._json(shellmenu.action(str(data.get("action", "status"))))
                     elif self.path == "/api/balance": self._json(balance.status(outer, str(data.get("task_id", ""))))
                     elif self.path == "/api/lang": self._json({"ok": True, "i18n": ui_settings.save_lang(outer, str(data.get("code", "")))})

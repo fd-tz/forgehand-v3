@@ -107,3 +107,22 @@ def test_truncated_tool_args_retry_with_more_tokens(monkeypatch, tmp_path):
     assert data["action"] == "write_file"
     assert calls == [8192, 16384]
     assert written["path"] == "snake.html"
+
+
+def test_task_chat_persists_and_reloads(monkeypatch, tmp_path):
+    from src.harness import chat_api, chat_store
+    from src.harness.tasks import Task
+    from src.core import config as cfgmod
+    monkeypatch.setattr(cfgmod, "get_api_key", lambda: "sk-test")
+    monkeypatch.setattr(chat_api, "_files", lambda *a: [])
+    monkeypatch.setattr(chat_api.llm, "chat", lambda **kw: SimpleNamespace(content="pong", tool_calls=[]))
+    class Store:
+        def __init__(self): self.tasks = [Task("T-1", "测试任务", status="done")]
+        def get(self, tid): return next((x for x in self.tasks if x.id == tid), None)
+    server = SimpleNamespace(root=tmp_path, config={"model": {"model": "m", "base_url": "u"}},
+                             store=Store(), project=tmp_path)
+    data = chat_api.task_session_reply(server, "T-1", "你好")
+    assert data["reply"] == "pong"
+    rows = chat_store.task_load(tmp_path, "T-1")["messages"]
+    assert [x["role"] for x in rows] == ["user", "assistant"]
+    assert rows[0]["content"] == "你好" and rows[1]["content"] == "pong"
