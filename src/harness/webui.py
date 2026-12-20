@@ -735,7 +735,7 @@ class UIServer:
                     elif self.path == "/api/complete": self._json(outer.complete(str(data.get("prefix", "")), str(data.get("suffix", "")), str(data.get("path", ""))))
                     elif self.path == "/api/assist": self._json(outer.assist(str(data.get("mode", "explain")), str(data.get("code", "")), str(data.get("path", "")), str(data.get("diagnostics", "")), int(data.get("line") or 0)))
                     elif self.path == "/api/exec" and str(data.get("confirm", "")) != "yes": self._json({"error": "运行需要二次确认"}, 400)
-                    elif self.path == "/api/exec": self._json({"ok": True, **runner.run_route(outer.project, str(data.get("path", "")), str(data.get("mode", "file")))})
+                    elif self.path == "/api/exec": self._json({"ok": True, **runner.run_route(outer.project, str(data.get("path", "")), str(data.get("mode", "file")), str(data.get("command", "")))})
                     elif self.path == "/api/pick-folder": self._json({"ok": True, "path": picker.folder(picker.safe_initial(str(data.get("path", ""))))})
                     elif self.path == "/api/pick-file":
                         chosen = picker.file(str(data.get("path", "")))

@@ -7,6 +7,7 @@
 """
 from __future__ import annotations
 
+import shlex
 import sys
 import time
 from pathlib import Path
@@ -16,6 +17,12 @@ from ..core import sandbox
 MAX_OUTPUT = 20_000
 RUN_TIMEOUT = 30
 TEST_TIMEOUT = 180
+# 人工点按钮发起的项目命令白名单；无 shell、argv 数组、二次确认。
+ALLOWED_COMMANDS = {
+    "python", "python3", "py", "pip", "pip3", "pytest", "ruff",
+    "npm", "npx", "node", "pnpm", "yarn", "cargo", "rustc", "go",
+    "dotnet", "cmake", "make", "ninja", "gradle", "mvn", "javac", "java",
+}
 
 
 def _python(project: Path | None = None) -> str:
@@ -74,7 +81,33 @@ def run_tests(project: Path, timeout: int = TEST_TIMEOUT) -> dict:
     return result
 
 
-def run_route(project: Path, rel: str, mode: str = "file") -> dict:
+def run_command(project: Path, command: str, timeout: int = TEST_TIMEOUT,
+                allowed: set[str] | None = None) -> dict:
+    """运行人工确认过的项目命令；不经过 shell，不继承模型 Key。"""
+    project = Path(project).resolve()
+    try:
+        argv = shlex.split(str(command or ""))
+    except ValueError as exc:
+        raise ValueError(f"命令解析失败: {exc}") from exc
+    if not argv:
+        raise ValueError("命令不能为空")
+    name = Path(argv[0]).name.lower()
+    allow = allowed or ALLOWED_COMMANDS
+    if name not in allow:
+        raise ValueError(f"命令不在白名单: {argv[0]}（可用: {', '.join(sorted(allow))}）")
+    if name in ("python", "python3", "py"):
+        if any(x in ("-c", "-") for x in argv[1:]):
+            raise ValueError("python -c 不允许；请写脚本或使用 python -m")
+        argv[0] = _python(project)
+    result = _run(argv, project, timeout)
+    result["command"] = " ".join(argv)
+    return result
+
+
+def run_route(project: Path, rel: str, mode: str = "file",
+              command: str = "") -> dict:
     if str(mode) == "tests":
         return run_tests(Path(project))
+    if str(mode) == "command":
+        return run_command(Path(project), command)
     return run_file(Path(project), rel)

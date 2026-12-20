@@ -13,7 +13,8 @@ def test_updater_version_comparison_and_cache(tmp_path: Path):
     from src.harness import updater
 
     assert updater._version("v2.5.0-dev.3") == (2, 5, 0, 3)
-    assert updater._version("v3.0.0-dev.8") > updater._version(updater.CURRENT)
+    assert updater.CURRENT.startswith("3.")
+    assert updater._version("v3.0.0-dev.8") > updater._version("v3.0.0-dev.7")
     cache = tmp_path / ".harness" / "update_cache.json"
     cache.parent.mkdir(parents=True)
     cache.write_text(json.dumps({"ok": True, "current": updater.CURRENT,

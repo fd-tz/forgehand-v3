@@ -296,3 +296,17 @@ def test_completion_is_local_by_default():
     for anchor in ("compList", "candidates", "openCompletion", "acceptComp",
                    "compPrefix"):
         assert anchor in PAGE, anchor
+
+
+def test_project_command_whitelist(monkeypatch, tmp_path):
+    from src.harness import runner
+    calls = []
+    monkeypatch.setattr(runner, "_run", lambda args, cwd, timeout: (
+        calls.append(args) or {"ok": True, "code": 0, "stdout": "", "stderr": "", "seconds": 0.0}))
+    data = runner.run_command(tmp_path, "npm test")
+    assert data["ok"] and calls[0][:2] == ["npm", "test"]
+    import pytest
+    with pytest.raises(ValueError):
+        runner.run_command(tmp_path, "sh -c echo nope")
+    with pytest.raises(ValueError):
+        runner.run_command(tmp_path, "python -c print(1)")

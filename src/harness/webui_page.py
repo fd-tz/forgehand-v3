@@ -703,6 +703,7 @@ body[data-theme="paper"] .fh-hero__subtitle{color:var(--fh-muted)}
     <button onclick="assist('fix')" title="按当前诊断给局部修改（不改其它行）">修复建议</button>
     <button onclick="runCode('file')" title="运行当前 .py，结果显示在右侧">运行</button>
     <button onclick="runCode('tests')" title="在项目根跑 pytest -q">跑测试</button>
+<button onclick="runProjectCommand()" title="运行项目命令（白名单，需确认）">项目命令</button>
    </div>
    <div class="editorSplit">
     <div class="editorWrap">
@@ -2265,6 +2266,16 @@ function initDock(){
    try{localStorage.setItem(DOCK_KEY,String(parseInt(dock.style.width)||380))}catch(e){}}
   document.addEventListener('pointermove',move);document.addEventListener('pointerup',up);
  });
+}
+async function runProjectCommand(){
+ const cmd=prompt('输入项目命令（白名单：python/pip/npm/node/cargo/go/dotnet/make 等；不接 shell）');
+ if(!cmd||!cmd.trim())return;
+ if(!confirm('将执行：'+cmd+'\n只运行你信任的项目命令。继续？'))return;
+ openDock('run');const body=$('runBody');body.textContent='运行中…';
+ try{const d=await post('/api/exec',{path:currentFile,mode:'command',command:cmd.trim(),confirm:'yes'});body.textContent='';
+  const head=document.createElement('div');head.className=d.ok?'ok':'err';head.textContent=`$ ${d.command||''}\n退出码 ${d.code} · ${d.seconds}s\n`;
+  const out=document.createElement('div');out.textContent=(d.stdout||'')+(d.stderr?('\n[stderr]\n'+d.stderr):'')||'（无输出）';body.appendChild(head);body.appendChild(out);
+ }catch(e){body.textContent='运行失败：'+e.message}
 }
 function runCode(mode){
  const what=mode==='tests'?'在项目根运行 pytest（会执行项目里的测试代码）':'以本机身份运行当前 .py 文件（可能修改项目）';

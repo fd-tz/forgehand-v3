@@ -10,8 +10,12 @@ import time
 import urllib.request
 from pathlib import Path
 
-CURRENT = "2.4.3"
-API = "https://api.github.com/repos/fd-tz/forgehand/releases/latest"
+try:
+    from .. import __version__ as CURRENT
+except Exception:  # pragma: no cover
+    CURRENT = "3.0.0.dev8"
+# v3 测试仓库只有 prerelease；/releases/latest 会 404，必须拉列表本地挑最新。
+API = "https://api.github.com/repos/fd-tz/forgehand-v3/releases?per_page=30"
 TTL = 24 * 3600
 
 
@@ -50,6 +54,12 @@ def check(root: Path, config: dict, force: bool = False) -> dict:
                 "error": type(exc).__name__, "cached": False}
     try:
         release = json.loads(raw.decode("utf-8"))
+        if isinstance(release, list):
+            rows = [x for x in release if isinstance(x, dict)
+                    and not x.get("draft") and x.get("tag_name")]
+            if not rows:
+                raise ValueError("no release")
+            release = max(rows, key=lambda x: _version(x.get("tag_name", "")))
         latest = str(release.get("tag_name") or "").lstrip("vV")
         data = {
             "ok": True,
