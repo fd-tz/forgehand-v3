@@ -6,8 +6,8 @@
 
 ```text
 python -m compileall -q src v3     exit 0
-pytest tests -q                    949 个测试函数 / 965 个 pytest 用例
-pytest v3/tests -q                 15 passed
+pytest tests -q                    951 个测试函数 / 967 个 pytest 用例
+pytest v3/tests -q                 16 passed
 ruff check ...                     All checks passed
 v3/selftest.py                     exit 0
 ```
@@ -45,7 +45,7 @@ pip 26.0
 
 ```text
 pytest tests -q       958 passed / 0 failed / 7 skipped
-pytest v3/tests -q    15 passed / 0 failed
+pytest v3/tests -q    16 passed / 0 failed
 bridge ping/shutdown  ok
 exit code             0
 ```

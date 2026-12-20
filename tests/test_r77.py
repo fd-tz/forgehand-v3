@@ -1,5 +1,6 @@
 """R77：通用多轮对话带历史。"""
 from types import SimpleNamespace
+import json
 
 from src.harness import chat_api
 from src.core import config as cfgmod
@@ -35,3 +36,48 @@ def test_general_chat_uses_history(monkeypatch, tmp_path):
 def test_page_has_general_chat_entry():
     from src.harness.webui_page import PAGE
     assert "function newChat" in PAGE and "chatThread" in PAGE
+
+
+def test_general_chat_can_write_file(monkeypatch, tmp_path):
+    from src.harness import chat_api
+    from src.core import config as cfgmod
+
+    monkeypatch.setattr(cfgmod, "get_api_key", lambda: "sk-test")
+
+    class R:
+        content = ""
+        tool_calls = [{"name": "write_file", "arguments": json.dumps({
+            "path": "snake.html", "content": "<html>snake</html>"})}]
+
+    monkeypatch.setattr(chat_api.llm, "chat", lambda **kw: R() if kw.get("tools") else SimpleNamespace(content="", tool_calls=[]))
+    written = {}
+    server = SimpleNamespace(config={"model": {"model": "m", "base_url": "u"}}, store=None,
+                             safe_path=lambda rel: tmp_path / rel,
+                             write_file=lambda path, content: written.update(path=path, content=content))
+    data = chat_api.reply(server, "", "做一款贪吃蛇")
+    assert data["action"] == "write_file"
+    assert data["files"] == ["snake.html"]
+    assert written["content"] == "<html>snake</html>"
+
+
+def test_general_chat_can_create_task(monkeypatch, tmp_path):
+    from src.harness import chat_api
+    from src.core import config as cfgmod
+
+    monkeypatch.setattr(cfgmod, "get_api_key", lambda: "sk-test")
+    class R:
+        content = ""
+        tool_calls = [{"name": "create_task", "arguments": json.dumps({
+            "title": "修贪吃蛇", "instruction": "改分数并跑测试"})}]
+    monkeypatch.setattr(chat_api.llm, "chat", lambda **kw: R() if kw.get("tools") else SimpleNamespace(content="", tool_calls=[]))
+    class Store:
+        tasks = []
+        def add(self, task): self.tasks.append(task)
+    started = []
+    server = SimpleNamespace(config={"model": {"model": "m", "base_url": "u"}},
+                             store=Store(), running=False,
+                             start_run=lambda tid, mode: started.append(tid))
+    data = chat_api.reply(server, "", "改一下贪吃蛇")
+    assert data["action"] == "create_task" and data["task_id"] == "UI-001"
+    assert started == ["UI-001"]
+    assert server.store.tasks[0].title == "修贪吃蛇"

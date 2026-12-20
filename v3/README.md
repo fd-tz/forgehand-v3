@@ -26,7 +26,7 @@
 ## 为什么这样拆
 
 - **C# 负责启动和 UI**：.NET 壳可以先出窗口，再异步启动 Python；不再让 Python/PyInstaller 的一体包阻塞首屏。
-- **Python 保留 Agent 核心**：现有 949 个测试函数（pytest 实际 965 个用例）、RalphLoop、插件、工具调用都是资产，不在第一阶段重写。
+- **Python 保留 Agent 核心**：现有 951 个测试函数（pytest 实际 967 个用例）、RalphLoop、插件、工具调用都是资产，不在第一阶段重写。
 - **C++ 只做原生层**：进程树 Job Object、文件枚举/哈希、热路径；不把业务逻辑搬进 C++，降低维护风险。
 - **IPC 取代 HTTP 主通道**：C# 和 Python 用命名管道/JSON-RPC；现有 HTTP 工作台保留为兼容回退。宿主已改为先建管道再启动 Python，stdio 仅作单测回退。
 
@@ -161,10 +161,10 @@ Linux 宿主需要系统 `python3` + .NET 8 runtime；`xdg-open` 打开工作台
 ## Linux 沙盒实测（Yuanbao）
 
 - Ubuntu 22.04.5 LTS / Python 3.12.12 / pip 26.0
-- `v3/tests`：15 passed
+- `v3/tests`：16 passed
 - 引擎桥 `ping`/`shutdown`：正常
 - 主 `tests`：**958 passed / 0 failed / 7 skipped**
-- `v3/tests`：**15 passed**
+- `v3/tests`：**16 passed**
 - 引擎桥 `ping`/`shutdown`：正常
 - 沙盒未安装 .NET 8，宿主构建按条件跳过
 - 中文路径压缩包必须用 `python3 -m zipfile -e` 解压，系统 unzip 会按 OEM 编码误解

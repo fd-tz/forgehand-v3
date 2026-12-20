@@ -2108,7 +2108,13 @@ async function sendChat(){
  const text=(input&&input.value||'').trim();if(!text)return;
  if(text.startsWith('/task ')){input.value=text.slice(6);sendAsTask();return}
  input.value='';const history=chatThread.slice(-20);chatAdd('user',text);
- try{const body=chatSessionId&&!chatTask?{chat_id:chatSessionId,message:text}:{task_id:chatTask,message:text,history,skills:chatSkills};const d=await post('/api/chat',body);chatAdd('assistant',d.reply||'（没有返回）');if(d.chat_id){chatSessionId=d.chat_id;loadChats()}}
+ try{const body=chatSessionId&&!chatTask?{chat_id:chatSessionId,message:text}:{task_id:chatTask,message:text,history,skills:chatSkills};const d=await post('/api/chat',body);
+ let msg=d.reply||'（没有返回）';if(d.files&&d.files.length)msg+='\n\n已生成文件：'+d.files.join('、');
+ chatAdd('assistant',msg);
+ if(d.chat_id){chatSessionId=d.chat_id;loadChats()}
+ if(d.files&&d.files.length){await loadFiles();if(d.files[0])openEditable(d.files[0]);}
+ if(d.task_id&&d.action==='create_task'){await refreshState();await selectTask(d.task_id);showTab('chat');}
+}
  catch(e){chatAdd('assistant','连接失败：'+e.message)}
 }
 async function openChat(id){try{if(id&&id!==selectedTask)await selectTask(id);showTab('chat');setTimeout(()=>{const el=$('fullChatInput');if(el)el.focus()},80)}catch(e){alert(e.message)}}

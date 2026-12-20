@@ -4,9 +4,29 @@
 """
 from __future__ import annotations
 
+import json
+
 from ..core import config as cfgmod
 from ..core import llm
 from . import artifacts, chat_store, dsh_skills
+
+CHAT_TOOLS = [
+    {"type": "function", "function": {
+        "name": "write_file",
+        "description": "把完整文件直接写入当前项目。适合用户要求做一个独立小作品/页面/脚本；能落文件就不要只贴代码块。路径必须是项目内相对路径。",
+        "parameters": {"type": "object", "properties": {
+            "path": {"type": "string", "description": "项目内相对路径，如 snake.html"},
+            "content": {"type": "string", "description": "完整文件内容"},
+            "summary": {"type": "string", "description": "一句话说明"},
+        }, "required": ["path", "content"]}}},
+    {"type": "function", "function": {
+        "name": "create_task",
+        "description": "把需要多步修改现有项目、跑测试、验收的需求建成工作任务并启动。",
+        "parameters": {"type": "object", "properties": {
+            "title": {"type": "string", "description": "短标题"},
+            "instruction": {"type": "string", "description": "完整任务指令与验收标准"},
+        }, "required": ["title", "instruction"]}}},
+]
 
 
 def _task(server, task_id: str):
@@ -74,9 +94,45 @@ def reply(server, task_id: str, message: str,
         base_url=model.get("base_url", ""),
         timeout=int(model.get("timeout_seconds", 120)),
         max_tokens=4096,
-        tool_choice="none",
+        tool_choice="auto" if task is None else "none",
+        tools=CHAT_TOOLS if task is None else None,
         thinking="disabled",
     )
+    tool_call = result.tool_calls[0] if getattr(result, "tool_calls", None) else None
+    if tool_call and task is None:
+        try:
+            args = json.loads(tool_call.get("arguments") or "{}")
+            name = tool_call.get("name")
+            if name == "write_file":
+                path = str(args.get("path") or "").strip()
+                content = str(args.get("content") or "")
+                if not path or not content:
+                    raise ValueError("缺少 path 或 content")
+                server.safe_path(path)
+                server.write_file(path, content)
+                summary = str(args.get("summary") or "").strip() or f"已生成 {path}"
+                return {"task_id": "", "reply": summary, "action": "write_file",
+                        "files": [path]}
+            if name == "create_task":
+                title = str(args.get("title") or "").strip()[:60] or "新任务"
+                instruction = str(args.get("instruction") or "").strip()
+                if not instruction:
+                    raise ValueError("缺少任务指令")
+                from .tasks import Task
+                existing = [x for x in server.store.tasks if x.id.startswith("UI-")]
+                tid = f"UI-{len(existing) + 1:03d}"
+                task_row = Task(tid, title, instruction=instruction,
+                                profile="code",
+                                acceptance={"commands": [], "assert_points": ["按聊天要求完成"]})
+                server.store.add(task_row)
+                started = False
+                if not server.running:
+                    server.start_run(tid, "run")
+                    started = True
+                return {"task_id": tid, "reply": f"已创建工作任务「{title}」并{'启动' if started else '加入队列'}。",
+                        "action": "create_task", "files": [], "started": started}
+        except Exception as exc:  # noqa: BLE001 —— 工具失败回给用户，不把异常抛出
+            return {"task_id": "", "reply": f"动作没有执行成功：{exc}", "action": "error", "files": []}
     reply_text = (result.content or "").strip()
     if not reply_text:
         result = llm.chat(
@@ -85,7 +141,9 @@ def reply(server, task_id: str, message: str,
             api_key=key, model=model.get("model", ""),
             base_url=model.get("base_url", ""),
             timeout=int(model.get("timeout_seconds", 120)),
-            max_tokens=8192, tool_choice="none", thinking="disabled",
+            max_tokens=8192,
+            tool_choice="auto" if task is None else "none",
+            tools=CHAT_TOOLS if task is None else None, thinking="disabled",
         )
         reply_text = (result.content or "").strip()
     if not reply_text:
@@ -124,4 +182,4 @@ def session_reply(server, chat_id: str, message: str) -> dict:
     result = reply(server, "", message, history)
     chat_store.append(server.root, chat_id, "user", message)
     chat_store.append(server.root, chat_id, "assistant", result.get("reply", ""))
-    return {"chat_id": chat_id, "reply": result.get("reply", "")}
+    return {"chat_id": chat_id, **result}

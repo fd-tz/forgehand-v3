@@ -48,13 +48,13 @@ v3\dist\snapshot-2026-12-19\
 ### 测试
 
 - Windows：`949` 个测试函数，pytest 实际收集 `965` 个用例；
-- `v3/tests`：`15 passed`；
+- `v3/tests`：`16 passed`；
 - 新增：
   - `tests/test_v25_modules.py`：updater / license / autopilot；
   - `v3/tests/test_memory_extensions.py`：群聊黑板 / 插件记忆 / WAL；
   - `v3/tests/test_host_contract.py`：C# 管道 ACL/PID/token、事件转发、C++ Job、安装器；
   - `tests/test_memory.py`：删 views 后从 events 重建。
-- Linux 元宝实跑（当前源码快照）：**958 passed / 0 failed / 7 skipped**；`v3/tests` **15 passed**。
+- Linux 元宝实跑（当前源码快照）：**958 passed / 0 failed / 7 skipped**；`v3/tests` **16 passed**。
 - 安装器 E2E：`python v3/e2e_verify.py` 干净 PATH 安装 + Host selftest 通过（内置 Python、engine-ready、ui-ready、native-job、events）。
 
 ### 本机清理与归档
