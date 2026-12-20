@@ -38,6 +38,16 @@ while True:
             send({"jsonrpc": "2.0", "id": msg["id"], "result": {"isIncomplete": False,
                 "items": [{"label": "alpha", "kind": 3, "detail": "fake function"},
                           {"label": "beta", "kind": 6}]}})
+        elif method == "textDocument/definition":
+            send({"jsonrpc": "2.0", "id": msg["id"], "result": [{"uri": "file:///tmp/def.py",
+                "range": {"start": {"line": 2, "character": 1}, "end": {"line": 2, "character": 4}}}]})
+        elif method == "textDocument/hover":
+            send({"jsonrpc": "2.0", "id": msg["id"], "result": {"contents": {"kind": "markdown",
+                "value": "**alpha** function"}}})
+        elif method == "textDocument/diagnostic":
+            send({"jsonrpc": "2.0", "id": msg["id"], "result": {"kind": "full", "items": [
+                {"range": {"start": {"line": 0, "character": 0}, "end": {"line": 0, "character": 2}},
+                 "severity": 1, "message": "fake problem", "source": "fake"}]}})
         elif method == "shutdown":
             send({"jsonrpc": "2.0", "id": msg["id"], "result": None})
     elif method == "exit":
@@ -106,3 +116,16 @@ def test_shell_command_not_in_allowlist(tmp_path: Path):
     data = lsp.status(tmp_path, {"lsp": {"servers": {"python": {
         "command": ["sh", "-c", "echo nope"], "language_id": "python"}}}})
     assert data["servers"]["python"]["available"] is False
+
+
+def test_definition_hover_diagnostics(tmp_path: Path, monkeypatch):
+    monkeypatch.setattr(lsp, "ALLOWED_SERVERS", {"python.exe", "python"})
+    root = tmp_path / "proj"
+    root.mkdir()
+    file = root / "main.py"
+    file.write_text("al\n", encoding="utf-8")
+    cfg = _server(tmp_path)
+    assert lsp.definition(root, cfg, str(file), "al\n", 0, 1)["items"][0]["line"] == 2
+    assert "alpha" in lsp.hover(root, cfg, str(file), "al\n", 0, 1)["text"]
+    items = lsp.diagnostics(root, cfg, str(file), "al\n")["items"]
+    assert items and items[0]["message"] == "fake problem"

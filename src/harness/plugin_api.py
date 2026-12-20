@@ -51,12 +51,22 @@ def handle_post(server, path: str, data: dict) -> dict:
     if path == "/api/plugin-discard":
         plugin_manager.discard(server.root, data.get("token", ""))
         return {"ok": True}
-    if path == "/api/plugin-lsp-complete":
+    if path in ("/api/plugin-lsp-complete", "/api/plugin-lsp-definition",
+                "/api/plugin-lsp-hover", "/api/plugin-lsp-diagnostics"):
         raw = Path(str(data.get("path") or ""))
         target = raw if raw.is_absolute() else server.project / raw
-        return lsp.complete(server.project, server.config, str(target),
-                            str(data.get("content") or ""),
-                            int(data.get("line") or 0), int(data.get("character") or 0))
+        if path.endswith("lsp-diagnostics"):
+            return lsp.diagnostics(server.project, server.config, str(target),
+                                   str(data.get("content") or ""))
+        line, character = int(data.get("line") or 0), int(data.get("character") or 0)
+        if path.endswith("lsp-complete"):
+            return lsp.complete(server.project, server.config, str(target),
+                                str(data.get("content") or ""), line, character)
+        if path.endswith("lsp-definition"):
+            return lsp.definition(server.project, server.config, str(target),
+                                  str(data.get("content") or ""), line, character)
+        return lsp.hover(server.project, server.config, str(target),
+                         str(data.get("content") or ""), line, character)
     if path == "/api/plugin-market-fetch":
         return {"ok": True, **plugin_market.fetch(server.root, server.config,
                                                    str(data.get("id", "")))}

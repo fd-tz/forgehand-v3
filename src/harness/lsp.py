@@ -13,6 +13,7 @@ import subprocess
 import threading
 import time
 from pathlib import Path
+from urllib.parse import unquote, urlparse
 from typing import Any
 
 DEFAULT_SERVERS: dict[str, dict[str, Any]] = {
@@ -54,6 +55,16 @@ def _language(path: str) -> str:
     return SUFFIX_LANG.get(Path(path).suffix.lower(), "")
 
 
+def _uri_path(uri: str) -> str:
+    parsed = urlparse(str(uri or ""))
+    if parsed.scheme == "file":
+        raw = unquote(parsed.path or "")
+        if len(raw) > 2 and raw[0] == "/" and raw[2] == ":":
+            raw = raw[1:]
+        return raw
+    return str(uri or "")
+
+
 def _server(config: dict, lang: str) -> dict | None:
     block = dict((config.get("lsp") or {}).get("servers") or {})
     spec = block.get(lang) or DEFAULT_SERVERS.get(lang)
@@ -84,6 +95,8 @@ class LspClient:
         self._closed = False
         self._ready = False
         self._request_lock = threading.Lock()
+        self._diagnostics: dict[str, list[dict]] = {}
+        self._diag_event = threading.Event()
         self._reader = threading.Thread(target=self._read_loop, daemon=True)
         self._reader.start()
 
@@ -111,9 +124,17 @@ class LspClient:
                 if not body:
                     return
                 try:
-                    self._queue.put(json.loads(body.decode("utf-8")))
+                    message = json.loads(body.decode("utf-8"))
                 except ValueError:
                     continue
+                if message.get("method") == "textDocument/publishDiagnostics":
+                    params = message.get("params") or {}
+                    uri = str(params.get("uri") or "")
+                    if uri:
+                        self._diagnostics[uri] = list(params.get("diagnostics") or [])
+                        self._diag_event.set()
+                    continue
+                self._queue.put(message)
         finally:
             self._queue.put({"__closed__": True})
 
@@ -157,8 +178,12 @@ class LspClient:
         self.request("initialize", {
             "processId": None,
             "rootUri": root.resolve().as_uri(),
-            "capabilities": {"textDocument": {"completion": {
-                "completionItem": {"snippetSupport": True}}}},
+            "capabilities": {"textDocument": {
+                "completion": {"completionItem": {"snippetSupport": True}},
+                "hover": {"contentFormat": ["markdown", "plaintext"]},
+                "definition": {"linkSupport": False},
+                "diagnostic": {"dynamicRegistration": True},
+            }},
         }, timeout=8)
         self.notify("initialized", {})
         self._ready = True
@@ -199,6 +224,83 @@ class LspClient:
             if len(rows) >= 50:
                 break
         return rows
+
+    def _uri(self, path: Path) -> str:
+        return path.resolve().as_uri()
+
+    def definition(self, path: Path, text: str, line: int, character: int,
+                   language_id: str) -> list[dict]:
+        self.sync(path, text, language_id)
+        result = self.request("textDocument/definition", {
+            "textDocument": {"uri": self._uri(path)},
+            "position": {"line": max(0, line), "character": max(0, character)},
+        })
+        rows = []
+        for item in (result if isinstance(result, list) else [result] if result else []):
+            if not isinstance(item, dict):
+                continue
+            uri = str(item.get("uri") or item.get("targetUri") or "")
+            rng = item.get("range") or item.get("targetSelectionRange") or {}
+            start = rng.get("start") or {}
+            if not uri:
+                continue
+            rows.append({"uri": uri, "path": _uri_path(uri),
+                         "line": int(start.get("line") or 0),
+                         "character": int(start.get("character") or 0)})
+            if len(rows) >= 20:
+                break
+        return rows
+
+    def hover(self, path: Path, text: str, line: int, character: int,
+              language_id: str) -> str:
+        self.sync(path, text, language_id)
+        result = self.request("textDocument/hover", {
+            "textDocument": {"uri": self._uri(path)},
+            "position": {"line": max(0, line), "character": max(0, character)},
+        })
+        if not isinstance(result, dict):
+            return ""
+        contents = result.get("contents")
+        if isinstance(contents, dict):
+            contents = contents.get("value") or ""
+        if isinstance(contents, list):
+            parts = []
+            for x in contents:
+                parts.append(str(x.get("value") if isinstance(x, dict) else x))
+            contents = "\n".join(parts)
+        return str(contents or "").strip()[:4000]
+
+    def diagnostics(self, path: Path, text: str, language_id: str) -> list[dict]:
+        self.sync(path, text, language_id)
+        uri = self._uri(path)
+        result = None
+        try:
+            result = self.request("textDocument/diagnostic", {
+                "textDocument": {"uri": uri}}, timeout=1.2)
+        except Exception:
+            result = None
+        items = []
+        if isinstance(result, dict):
+            items = list(result.get("items") or [])
+        if not items:
+            self._diag_event.clear()
+            self._diag_event.wait(timeout=0.45)
+            items = list(self._diagnostics.get(uri) or [])
+        rows = []
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            rng = item.get("range") or {}
+            start = rng.get("start") or {}
+            end = rng.get("end") or {}
+            rows.append({"line": int(start.get("line") or 0),
+                         "character": int(start.get("character") or 0),
+                         "end_line": int(end.get("line") or 0),
+                         "end_character": int(end.get("character") or 0),
+                         "severity": int(item.get("severity") or 1),
+                         "message": str(item.get("message") or "")[:1000],
+                         "source": str(item.get("source") or "lsp")})
+        return rows[:100]
 
     def close(self) -> None:
         if self._closed:
@@ -267,5 +369,64 @@ def complete(root: Path, config: dict, path: str, content: str,
             client.close()
         except Exception:
             pass
+        _CACHE.pop((str(Path(root).resolve()), lang), None)
+        return {"ok": True, "items": [], "error": str(exc)[:200]}
+
+
+def definition(root: Path, config: dict, path: str, content: str,
+               line: int, character: int) -> dict:
+    lang = _language(path)
+    if not lang:
+        return {"ok": True, "items": [], "error": "unsupported"}
+    client = _client(Path(root), config, lang)
+    if client is None:
+        return {"ok": True, "items": [], "error": "lsp unavailable"}
+    try:
+        spec = _server(config, lang) or {}
+        items = client.definition(Path(path), content, line, character,
+                                  str(spec.get("language_id") or lang))
+        return {"ok": True, "items": items, "language": lang}
+    except Exception as exc:  # noqa: BLE001
+        try: client.close()
+        except Exception: pass
+        _CACHE.pop((str(Path(root).resolve()), lang), None)
+        return {"ok": True, "items": [], "error": str(exc)[:200]}
+
+
+def hover(root: Path, config: dict, path: str, content: str,
+          line: int, character: int) -> dict:
+    lang = _language(path)
+    if not lang:
+        return {"ok": True, "text": "", "error": "unsupported"}
+    client = _client(Path(root), config, lang)
+    if client is None:
+        return {"ok": True, "text": "", "error": "lsp unavailable"}
+    try:
+        spec = _server(config, lang) or {}
+        text = client.hover(Path(path), content, line, character,
+                            str(spec.get("language_id") or lang))
+        return {"ok": True, "text": text, "language": lang}
+    except Exception as exc:  # noqa: BLE001
+        try: client.close()
+        except Exception: pass
+        _CACHE.pop((str(Path(root).resolve()), lang), None)
+        return {"ok": True, "text": "", "error": str(exc)[:200]}
+
+
+def diagnostics(root: Path, config: dict, path: str, content: str) -> dict:
+    lang = _language(path)
+    if not lang:
+        return {"ok": True, "items": [], "error": "unsupported"}
+    client = _client(Path(root), config, lang)
+    if client is None:
+        return {"ok": True, "items": [], "error": "lsp unavailable"}
+    try:
+        spec = _server(config, lang) or {}
+        items = client.diagnostics(Path(path), content,
+                                   str(spec.get("language_id") or lang))
+        return {"ok": True, "items": items, "language": lang}
+    except Exception as exc:  # noqa: BLE001
+        try: client.close()
+        except Exception: pass
         _CACHE.pop((str(Path(root).resolve()), lang), None)
         return {"ok": True, "items": [], "error": str(exc)[:200]}

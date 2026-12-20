@@ -1276,6 +1276,35 @@ async function checkEditor(){
   $('diag').style.color=d.ok?'var(--mut)':'var(--bad)';
   diagLine=d.ok?0:Number(d.line||0);renderEditor();
  }catch(e){$('diag').textContent='诊断失败：'+e.message}
+ await refreshLspDiagnostics();
+}
+let lspHoverTimer=null,lspHoverSeq=0;
+function lspHover(e){
+ if(!cm||!currentFile)return;clearTimeout(lspHoverTimer);
+ const x=e.clientX,y=e.clientY;
+ lspHoverTimer=setTimeout(async()=>{
+  try{const pos=cm.coordsChar({left:x,top:y},'window');const seq=++lspHoverSeq;
+   const d=await post('/api/plugin-lsp-hover',{path:currentFile,content:edValue(),line:pos.line,character:pos.ch});
+   if(seq===lspHoverSeq&&d&&d.text){cm.getWrapperElement().title=d.text;
+    if(d.text.length>20)notify('LSP：'+d.text.slice(0,220));}
+  }catch(e){}
+ },450);
+}
+async function lspDefinition(){
+ if(!cm||!currentFile)return;const pos=cm.getCursor();
+ try{const d=await post('/api/plugin-lsp-definition',{path:currentFile,content:edValue(),line:pos.line,character:pos.ch});
+  const it=(d&&d.items||[])[0];if(!it)return notify('没有找到定义');
+  if(it.path&&it.path!==currentFile){await openFileAt(it.path,it.line+1)}else{cm.setCursor({line:it.line,ch:it.character});cm.focus()}
+  notify('已跳转定义');
+ }catch(e){notify('跳转失败：'+e.message)}
+}
+async function refreshLspDiagnostics(){
+ if(!cm||!currentFile)return;
+ try{const d=await post('/api/plugin-lsp-diagnostics',{path:currentFile,content:edValue()});const items=(d&&d.items)||[];
+  if(!items.length)return;const first=items[0];
+  $('diag').textContent=`LSP：${items.length} 个诊断；第 ${first.line+1} 行 ${first.message}`;
+  $('diag').style.color='var(--bad)';diagLine=first.line+1;renderEditor();
+ }catch(e){}
 }
 async function saveFile(){
  if(!currentFile)return alert('先选文件');
@@ -1486,6 +1515,7 @@ function initEditor(){
    'Ctrl-H':c=>{c.execCommand('replace');return},
    'Ctrl-G':c=>{c.execCommand('jumpToLine');return},
    'Ctrl-S':()=>{saveFile();return},
+   'F12':()=>{lspDefinition();return},
    'Ctrl-Space':()=>{openCompletion(true);return},
    'Ctrl-N':()=>{moveComp(1);return},
    'Ctrl-P':()=>{moveComp(-1);return},
@@ -1494,6 +1524,7 @@ function initEditor(){
    Enter:c=>{if(compOpen&&acceptComp())return;c.execCommand('newlineAndIndent')},
    Esc:()=>{if(compOpen){closeComp();return}return CodeMirror.Pass}}});
  cm.on('change',()=>{clearTimeout(diagTimer);diagTimer=setTimeout(checkEditor,350);onEditorChange()});
+ cm.on('mousemove',e=>lspHover(e));
  cm.on('cursorActivity',()=>{scheduleOccurrences();updateCursorInfo();if(largeDoc)scheduleWordCache()});
  cm.on('blur',()=>{setTimeout(()=>{closeComp();hideSuggest()},150)});
 }
