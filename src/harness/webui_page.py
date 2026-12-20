@@ -2149,7 +2149,7 @@ async function sendChat(){
  if(text.startsWith('/task ')){input.value=text.slice(6);sendAsTask();return}
  input.value='';const history=chatThread.slice(-20);chatAdd('user',text);
  try{const body=chatSessionId&&!chatTask?{chat_id:chatSessionId,message:text}:{task_id:chatTask,message:text,history,skills:chatSkills};const d=await post('/api/chat',body);
- let msg=d.reply||'（没有返回）';if(d.files&&d.files.length)msg+='\n\n已生成文件：'+d.files.join('、');
+ let msg=d.reply||'（没有返回）';
  chatAdd('assistant',msg);
  if(d.chat_id){chatSessionId=d.chat_id;loadChats()}
  if(d.files&&d.files.length){await loadFiles();if(d.files[0])openEditable(d.files[0]);}

@@ -126,3 +126,12 @@ def test_task_chat_persists_and_reloads(monkeypatch, tmp_path):
     rows = chat_store.task_load(tmp_path, "T-1")["messages"]
     assert [x["role"] for x in rows] == ["user", "assistant"]
     assert rows[0]["content"] == "你好" and rows[1]["content"] == "pong"
+
+
+def test_generated_file_context_for_followup(tmp_path):
+    from src.harness import chat_api
+    (tmp_path / "snake.html").write_text("<html>snake</html>", encoding="utf-8")
+    server = SimpleNamespace(project=tmp_path)
+    ctx = chat_api._generated_context(server, [
+        {"role": "assistant", "content": "已生成文件：snake.html"}])
+    assert "snake.html" in ctx and "<html>snake</html>" in ctx

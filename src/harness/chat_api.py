@@ -5,12 +5,25 @@
 from __future__ import annotations
 
 import json
+import re
+from pathlib import Path
 
 from ..core import config as cfgmod
 from ..core import llm
 from . import artifacts, chat_store, dsh_skills
 
 CHAT_TOOLS = [
+    {"type": "function", "function": {
+        "name": "read_file",
+        "description": "读取当前项目里的文件；修改前先读，避免覆盖或凭空猜。",
+        "parameters": {"type": "object", "properties": {
+            "path": {"type": "string", "description": "项目内相对路径"}},
+            "required": ["path"]}}},
+    {"type": "function", "function": {
+        "name": "list_files",
+        "description": "列出当前项目里的文件，找代码/生成的页面。",
+        "parameters": {"type": "object", "properties": {
+            "query": {"type": "string", "description": "可选关键字"}}}}},
     {"type": "function", "function": {
         "name": "write_file",
         "description": "把完整文件直接写入当前项目。适合用户要求做一个独立小作品/页面/脚本；能落文件就不要只贴代码块。路径必须是项目内相对路径。",
@@ -37,6 +50,41 @@ def _files(server, task) -> list[str]:
     info = artifacts.describe(server.root, server.config, task, server.store,
                               server.project)
     return [str(item.get("path", "")) for item in info.get("files", [])][:40]
+
+
+
+
+def _generated_context(server, history) -> str:
+    """把最近生成/修改过的文件内容带进通用对话上下文，支持“你再改改”。"""
+    project = Path(getattr(server, "project", "") or ".")
+    names = []
+    for item in (history or [])[-10:]:
+        if not isinstance(item, dict) or item.get("role") != "assistant":
+            continue
+        text = str(item.get("content") or "")
+        for block in re.findall(r"已生成文件：([^\n]+)", text):
+            names += [x.strip() for x in block.split("、") if x.strip()]
+    out = []
+    seen = set()
+    used = 0
+    for name in names[-5:]:
+        if name in seen:
+            continue
+        seen.add(name)
+        try:
+            target = (project / name).resolve()
+            if project.resolve() not in target.parents or not target.is_file():
+                continue
+            content = target.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        chunk = content[:12000]
+        out.append(f"文件 {name}（{len(content)} 字符）：\n```\n{chunk}\n```")
+        used += len(chunk)
+        if used >= 30000:
+            break
+    return "\n\n".join(out)
+
 
 
 def summary(server, task_id: str) -> dict:
@@ -70,7 +118,12 @@ def reply(server, task_id: str, message: str,
     else:
         context = "这是通用对话，没有绑定具体任务。"
         system_text = ("你是锻匠工作台里的 AI 助手。中文、简洁、直接；"
-                       "涉及代码时给可执行建议，不要编造不存在的文件。")
+                       "涉及代码时给可执行建议，不要编造不存在的文件。"
+                       "用户让你修改/检查已有页面或代码时，先看下面附带的内容；"
+                       "需要改就直接用 write_file 写回完整文件，不要只回复一句建议。")
+        recent = _generated_context(server, history)
+        if recent:
+            system_text += "\n\n最近生成的文件内容（可直接修改）：\n" + recent
     key = cfgmod.get_api_key()
     model = server.config.get("model") or {}
     skill_text = dsh_skills.prompt(server.root, skills) if getattr(server, "root", None) else ""
@@ -109,6 +162,48 @@ def reply(server, task_id: str, message: str,
 
     tool_call = _tool_call(result)
     if tool_call and task is None:
+        # read/list 是可连续调用的只读工具：先执行，把结果作为 tool 消息回给模型。
+        for _ in range(3):
+            try:
+                name0, args0 = _parse_tool(tool_call)
+            except ValueError:
+                break
+            if name0 not in ("read_file", "list_files"):
+                break
+            try:
+                if name0 == "read_file":
+                    rel = str(args0.get("path") or "").strip()
+                    target = server.safe_path(rel)
+                    result_text = Path(target).read_text(encoding="utf-8", errors="replace")[:20000]
+                else:
+                    query = str(args0.get("query") or "").lower()
+                    files = []
+                    for f in Path(server.project).rglob("*"):
+                        if f.is_file() and ".harness" not in f.parts:
+                            rel = f.relative_to(server.project).as_posix()
+                            if not query or query in rel.lower():
+                                files.append(rel)
+                        if len(files) >= 200:
+                            break
+                    result_text = "\n".join(files) or "（没有文件）"
+            except Exception as exc:  # noqa: BLE001
+                result_text = f"工具失败：{exc}"
+            messages.append({"role": "assistant", "content": "",
+                             "tool_calls": [{"id": tool_call.get("id", ""), "type": "function",
+                                             "function": {"name": name0,
+                                                          "arguments": tool_call.get("arguments", "")}}]})
+            messages.append({"role": "tool", "tool_call_id": tool_call.get("id", ""),
+                             "name": name0, "content": result_text[:20000]})
+            result = llm.chat(
+                messages=messages, api_key=key, model=model.get("model", ""),
+                base_url=model.get("base_url", ""),
+                timeout=int(model.get("timeout_seconds", 120)), max_tokens=8192,
+                tool_choice="auto", tools=CHAT_TOOLS, thinking="disabled",
+            )
+            tool_call = _tool_call(result)
+            if tool_call is None:
+                break
+    if tool_call and task is None:
         try:
             name, args = _parse_tool(tool_call)
         except ValueError:
@@ -140,8 +235,8 @@ def reply(server, task_id: str, message: str,
                 server.safe_path(path)
                 server.write_file(path, content)
                 summary = str(args.get("summary") or "").strip() or f"已生成 {path}"
-                return {"task_id": "", "reply": summary, "action": "write_file",
-                        "files": [path]}
+                return {"task_id": "", "reply": summary + "\n\n已生成文件：" + path,
+                        "action": "write_file", "files": [path]}
             if name == "create_task":
                 title = str(args.get("title") or "").strip()[:60] or "新任务"
                 instruction = str(args.get("instruction") or "").strip()

@@ -26,7 +26,7 @@
 ## 为什么这样拆
 
 - **C# 负责启动和 UI**：.NET 壳可以先出窗口，再异步启动 Python；不再让 Python/PyInstaller 的一体包阻塞首屏。
-- **Python 保留 Agent 核心**：现有 954 个测试函数（pytest 实际 971 个用例）、RalphLoop、插件、工具调用都是资产，不在第一阶段重写。
+- **Python 保留 Agent 核心**：现有 955 个测试函数（pytest 实际 972 个用例）、RalphLoop、插件、工具调用都是资产，不在第一阶段重写。
 - **C++ 只做原生层**：进程树 Job Object、文件枚举/哈希、热路径；不把业务逻辑搬进 C++，降低维护风险。
 - **IPC 取代 HTTP 主通道**：C# 和 Python 用命名管道/JSON-RPC；现有 HTTP 工作台保留为兼容回退。宿主已改为先建管道再启动 Python，stdio 仅作单测回退。
 
