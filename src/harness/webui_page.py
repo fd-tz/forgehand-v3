@@ -483,6 +483,7 @@ body[data-theme="light"] .fh-btn--primary{color:#fff}
 .msgBubble .cmd{display:block;white-space:pre-wrap;background:var(--field);border:1px solid var(--line);border-radius:7px;padding:7px 9px;margin:5px 0;font:12px/1.6 Consolas,monospace}
 .msgBubble pre.mdCode,.chatMsg pre.mdCode{white-space:pre;overflow:auto;background:var(--field);border:1px solid var(--line);border-radius:7px;padding:7px 9px;margin:5px 0;font:12px/1.6 Consolas,monospace;max-height:360px}
 .mdCode .tok-k{color:#ff9d6c}.mdCode .tok-s{color:#a5d6a7}.mdCode .tok-c{color:#7f8c8d;font-style:italic}.mdCode .tok-n{color:#f6c177}.mdCode .tok-t{color:#7dd3fc}
+.mdCode .tok-a{color:#c4b5fd}.mdCode .tok-f{color:#fde68a}.mdCode .tok-y{color:#67e8f9}.mdCode .tok-b{color:#f0abfc}.mdCode .tok-o{color:#f472b6}.mdCode .tok-d{color:#fdba74}
 .msgTools{display:flex;gap:8px;margin-top:6px;font-size:10px;color:var(--mut)}
 .msgTools button{padding:1px 6px;font-size:10px;border-radius:5px;color:var(--mut)}
 .chatWelcome{max-width:760px;margin:4vh auto 0;text-align:center;padding:10px 0}
@@ -2206,10 +2207,33 @@ function hlCode(code,lang){
   html:'',css:''
  }[l]||'function return if else for while const let var class new import from def public private static void int true false null';
  const kws=String(kw).split(/\s+/).filter(Boolean).join('|');
+ const consts='true false null None True False undefined';
+ const kwSet=new Set((String(kw)+' '+consts).split(/\s+/).filter(Boolean));
  let re;
- try{re=new RegExp('('+[comment,'"(?:\\\\.|[^"\\\\])*"',"'(?:\\\\.|[^'\\\\])*'",'`(?:\\\\.|[^`\\\\])*`',l==='html'?'&lt;\\/?[a-zA-Z][\\w:-]*':'','\\b(?:'+kws+')\\b','\\b\\d+(?:\\.\\d+)?\\b'].filter(Boolean).join('|')+')','g')}catch(e){return code}
+ try{re=new RegExp('('+[
+  comment,'"(?:\\\\.|[^"\\\\])*"',"'(?:\\\\.|[^'\\\\])*'",'`(?:\\\\.|[^`\\\\])*`',
+  l==='html'?'&lt;\\/?[a-zA-Z][\\w:-]*':'',
+  l==='html'?'[a-zA-Z_:][-a-zA-Z0-9_:]*(?=\\s*=)':'',
+  '\\b(?:'+kws+')\\b','\\b(?:'+consts.split(' ').join('|')+')\\b',
+  '@[A-Za-z_][\\w.]*','[A-Za-z_$][\\w$]*(?=\\s*\\()',
+  '\\b\\d+(?:\\.\\d+)?(?:x[0-9a-fA-F]+)?\\b',
+  '[A-Za-z_$][\\w$]*',
+  l==='html'?'':'[+*/%=<>!&|^~-]+'
+ ].filter(Boolean).join('|')+')','g')}catch(e){return code}
  return code.replace(re,m=>{
-  let cls='k';if(m.startsWith('#')||m.startsWith('//')||m.startsWith('&lt;!--')||m.startsWith('/*'))cls='c';else if(m[0]==='"'||m[0]==="'"||m[0]==='`')cls='s';else if(/^\d/.test(m))cls='n';else if(m.startsWith('&lt;'))cls='t';
+  let cls='k';
+  if(m.startsWith('#')||m.startsWith('//')||m.startsWith('&lt;!--')||m.startsWith('/*'))cls='c';
+  else if(m[0]==='"'||m[0]==="'"||m[0]==='`')cls='s';
+  else if(/^\d/.test(m))cls='n';
+  else if(m.startsWith('&lt;'))cls='t';
+  else if(m.startsWith('@'))cls='d';
+  else if(l==='html'&&/[a-zA-Z_:][-a-zA-Z0-9_:]*$/.test(m)&&m!=='class'&&m!=='id')cls='a';
+  else if(consts.split(' ').includes(m))cls='b';
+  else if(kwSet.has(m))cls='k';
+  else if(/^[A-Z]/.test(m))cls='y';
+  else if(/^[A-Za-z_$]/.test(m))cls='f';
+  else if(!l||l==='html'||l==='css') { if(l==='css')cls='a'; }
+  else cls='o';
   return '<span class="tok-'+cls+'">'+m+'</span>';
  });
 }
