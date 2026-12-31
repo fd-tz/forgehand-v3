@@ -1,0 +1,186 @@
+/* Forgehand 图形化编程 · 积木定义 / 工具箱 / Blockly.Python 生成器
+ *
+ * 引擎完全 vendoring 自 Blockly 9.3.3（Apache-2.0，见 ../blockly/LICENSE-2.0.txt）。
+ * 本文件只做"积木定义"这一层：JSON 块定义、toolbox 分类、以及把自定义块
+ * 接到 Blockly.Python generator 上（右侧代码面板即时预览）。
+ * 运行时执行的代码由后端 graphical.generate_python 重新生成，页面传的代码不执行。
+ */
+(function () {
+  'use strict';
+  if (typeof Blockly === 'undefined') return;
+
+  var C = {
+    event: '#e05a47', motion: '#3c7dd9', looks: '#8b5cf6',
+    control: '#e09a2f', sensing: '#38a3a5', operator: '#4caf50',
+    variable: '#d97706'
+  };
+  var STMT = {previousStatement: null, nextStatement: null};
+
+  function def(type, message0, args0, colour, extra) {
+    var block = {type: type, message0: message0, args0: args0 || [], colour: colour};
+    if (extra) Object.keys(extra).forEach(function (k) { block[k] = extra[k]; });
+    return block;
+  }
+  function value(name, check) {
+    var v = {type: 'input_value', name: name};
+    if (check) v.check = check;
+    return v;
+  }
+  function statement(name) { return {type: 'input_statement', name: name}; }
+  function field(name, text) {
+    return {type: 'field_input', name: name, text: text};
+  }
+  function dropdown(name, options) {
+    return {type: 'field_dropdown', name: name, options: options};
+  }
+
+  var FH_BLOCKS = [
+    def('fh_event_start', '当 ▶ 启动 %1', [statement('DO')], C.event),
+    def('fh_move', '移动 %1 步', [value('STEPS')], C.motion, STMT),
+    def('fh_turn', '右转 %1 度', [value('DEG')], C.motion, STMT),
+    def('fh_say', '说 %1', [value('TEXT')], C.looks, STMT),
+    def('fh_show', '显示', [], C.looks, STMT),
+    def('fh_hide', '隐藏', [], C.looks, STMT),
+    def('fh_color', '把画笔颜色设为 %1', [value('COLOR')], C.looks, STMT),
+    def('fh_repeat', '重复 %1 次 %2', [value('TIMES'), statement('DO')], C.control, STMT),
+    def('fh_if', '如果 %1 那么 %2', [value('COND'), statement('DO')], C.control, STMT),
+    def('fh_wait', '等待 %1 秒', [value('SECONDS')], C.control, STMT),
+    def('fh_sense_x', 'x 坐标', [], C.sensing, {output: 'Number'}),
+    def('fh_sense_y', 'y 坐标', [], C.sensing, {output: 'Number'}),
+    def('fh_sense_heading', '方向', [], C.sensing, {output: 'Number'}),
+    def('fh_number', '%1', [field('NUM', '10')], C.operator, {output: 'Number'}),
+    def('fh_text', '文字 %1', [field('TEXT', '你好')], C.operator, {output: 'String'}),
+    def('fh_arith', '%1 %2 %3', [value('A'),
+      dropdown('OP', [['+', '+'], ['−', '-'], ['×', '*'], ['÷', '/']]), value('B')],
+      C.operator, {output: 'Number'}),
+    def('fh_compare', '%1 %2 %3', [value('A'),
+      dropdown('OP', [['>', '>'], ['<', '<'], ['=', '=='], ['≥', '>='], ['≤', '<='], ['≠', '!=']]),
+      value('B')], C.operator, {output: 'Boolean'}),
+    def('fh_var_create', '创建变量 %1 设为 %2',
+      [field('VAR', '分数'), value('VALUE')], C.variable, STMT),
+    def('fh_var_set', '设置 %1 为 %2', [field('VAR', '分数'), value('VALUE')], C.variable, STMT),
+    def('fh_var_change', '将 %1 增加 %2', [field('VAR', '分数'), value('VALUE')], C.variable, STMT),
+    def('fh_var_get', '变量 %1', [field('VAR', '分数')], C.variable, {output: null})
+  ];
+  Blockly.defineBlocksWithJsonArray(FH_BLOCKS);
+
+  // ---------- 工具箱分类（与后端 graphical.CATEGORIES 同顺序同配色） ----------
+  function shadowNum(n) {
+    return '<value name="%N%"><shadow type="fh_number"><field name="NUM">' +
+      n + '</field></shadow></value>';
+  }
+  function block(xml) { return '<block type="' + xml + '">'; }
+
+  var FH_TOOLBOX =
+    '<xml xmlns="https://developers.google.com/blockly/xml" id="fhToolbox">' +
+    '<category name="事件" colour="' + C.event + '">' +
+      '<block type="fh_event_start"></block></category>' +
+    '<category name="运动" colour="' + C.motion + '">' +
+      '<block type="fh_move">' + shadowNum(10).replace('%N%', 'STEPS') + '</block>' +
+      '<block type="fh_turn">' + shadowNum(90).replace('%N%', 'DEG') + '</block></category>' +
+    '<category name="外观" colour="' + C.looks + '">' +
+      '<block type="fh_say"><value name="TEXT"><shadow type="fh_text">' +
+        '<field name="TEXT">你好！</field></shadow></value></block>' +
+      '<block type="fh_show"></block><block type="fh_hide"></block>' +
+      '<block type="fh_color"><value name="COLOR"><shadow type="fh_text">' +
+        '<field name="TEXT">#60a5fa</field></shadow></value></block></category>' +
+    '<category name="控制" colour="' + C.control + '">' +
+      '<block type="fh_repeat">' + shadowNum(4).replace('%N%', 'TIMES') + '</block>' +
+      '<block type="fh_if"><value name="COND"><shadow type="fh_compare">' +
+        '<value name="A"><shadow type="fh_number"><field name="NUM">5</field></shadow></value>' +
+        '<value name="B"><shadow type="fh_number"><field name="NUM">3</field></shadow></value>' +
+        '</shadow></value></block>' +
+      '<block type="fh_wait">' + shadowNum(1).replace('%N%', 'SECONDS') + '</block></category>' +
+    '<category name="侦测" colour="' + C.sensing + '">' +
+      '<block type="fh_sense_x"></block><block type="fh_sense_y"></block>' +
+      '<block type="fh_sense_heading"></block></category>' +
+    '<category name="运算" colour="' + C.operator + '">' +
+      '<block type="fh_number"></block><block type="fh_text"></block>' +
+      '<block type="fh_arith"></block><block type="fh_compare"></block></category>' +
+    '<category name="变量" colour="' + C.variable + '">' +
+      '<block type="fh_var_create">' + shadowNum(0).replace('%N%', 'VALUE') + '</block>' +
+      '<block type="fh_var_set">' + shadowNum(1).replace('%N%', 'VALUE') + '</block>' +
+      '<block type="fh_var_change">' + shadowNum(1).replace('%N%', 'VALUE') + '</block>' +
+      '<block type="fh_var_get"></block></category>' +
+    '</xml>';
+
+  // ---------- Blockly.Python generator：右侧代码面板即时预览 ----------
+  // Blockly 9.3.3 的 python_compressed.js 是旧式注册表（generator[type]），
+  // 新版 forBlock 也一并挂上，两代 API 都能用；值块返回 [code, order]。
+  var P = Blockly.Python && (Blockly.Python.pythonGenerator || Blockly.Python);
+  if (P) {
+    var reg = function (type, fn) {
+      P[type] = fn;
+      if (P.forBlock) P.forBlock[type] = fn;
+    };
+    var genOf = function (g) { return g || P; };
+    var val = function (b, name, g) {
+      return g.valueToCode(b, name, g.ORDER_NONE) || '0';
+    };
+    var stmt = function (b, name, g) {
+      return g.statementToCode(b, name) || g.INDENT + 'pass\n';
+    };
+    var lit = function (s) { return JSON.stringify(String(s == null ? '' : s)); };
+    var atom = function (code, g) { return [code, g.ORDER_ATOMIC]; };
+    var statement = function (type, make) {
+      reg(type, function (b, g) { return make(b, genOf(g)) + '\n'; });
+    };
+
+    reg('fh_event_start', function (b, g) { return stmt(b, 'DO', genOf(g)); });
+    statement('fh_move', function (b, g) { return 'fh.move(' + val(b, 'STEPS', g) + ')'; });
+    statement('fh_turn', function (b, g) { return 'fh.turn(' + val(b, 'DEG', g) + ')'; });
+    statement('fh_say', function (b, g) { return 'fh.say(' + val(b, 'TEXT', g) + ')'; });
+    statement('fh_show', function () { return 'fh.show()'; });
+    statement('fh_hide', function () { return 'fh.hide()'; });
+    statement('fh_color', function (b, g) { return 'fh.color(' + val(b, 'COLOR', g) + ')'; });
+    statement('fh_wait', function (b, g) {
+      return 'fh.wait(min(' + val(b, 'SECONDS', g) + ', 2.0))';
+    });
+    reg('fh_repeat', function (b, g) {
+      g = genOf(g);
+      return 'for _i in range(min(200, max(0, int(' + val(b, 'TIMES', g) + '))))):\n' +
+        stmt(b, 'DO', g);
+    });
+    reg('fh_if', function (b, g) {
+      g = genOf(g);
+      return 'if bool(' + val(b, 'COND', g) + '):\n' + stmt(b, 'DO', g);
+    });
+    statement('fh_var_create', function (b, g) {
+      return 'fh.create_var(' + lit(b.getFieldValue('VAR')) + ', ' + val(b, 'VALUE', g) + ')';
+    });
+    statement('fh_var_set', function (b, g) {
+      return 'fh.set_var(' + lit(b.getFieldValue('VAR')) + ', ' + val(b, 'VALUE', g) + ')';
+    });
+    statement('fh_var_change', function (b, g) {
+      return 'fh.change_var(' + lit(b.getFieldValue('VAR')) + ', ' + val(b, 'VALUE', g) + ')';
+    });
+    reg('fh_number', function (b, g) {
+      var n = Number(b.getFieldValue('NUM'));
+      return atom(isFinite(n) ? String(n) : '0', genOf(g));
+    });
+    reg('fh_text', function (b, g) {
+      return atom(lit(b.getFieldValue('TEXT')), genOf(g));
+    });
+    reg('fh_var_get', function (b, g) {
+      return atom('fh.get_var(' + lit(b.getFieldValue('VAR')) + ')', genOf(g));
+    });
+    reg('fh_sense_x', function (b, g) { return atom('fh.x', genOf(g)); });
+    reg('fh_sense_y', function (b, g) { return atom('fh.y', genOf(g)); });
+    reg('fh_sense_heading', function (b, g) { return atom('fh.heading', genOf(g)); });
+    reg('fh_arith', function (b, g) {
+      g = genOf(g);
+      var a = val(b, 'A', g), c = val(b, 'B', g), op = b.getFieldValue('OP');
+      if (op === '/') return atom('fh.div(' + a + ', ' + c + ')', g);
+      return ['(' + a + ' ' + (op || '+') + ' ' + c + ')', g.ORDER_NONE];
+    });
+    reg('fh_compare', function (b, g) {
+      g = genOf(g);
+      return atom('fh.cmp(' + val(b, 'A', g) + ', ' + val(b, 'B', g) + ', ' +
+        lit(b.getFieldValue('OP')) + ')', g);
+    });
+  }
+
+  window.FH_TOOLBOX = FH_TOOLBOX;
+  window.FH_BLOCKS = FH_BLOCKS;
+  window.FH_PYTHON = P;
+})();

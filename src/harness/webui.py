@@ -21,12 +21,9 @@ from ..core import config as cfgmod
 from ..core import shellmenu
 from ..core.control import ControlChannel
 from ..core import desktop, power
-from . import (balance, capabilities, chat_api, desktop_notify, diagnose, editor_api, events_api, largefile, limits_api, log_export, media, project_map, quick_api, recheck, review_log, trace, diff_api, chat_store, plugin_api, dsh_skills, webauth,
-                workspace,
-                dsh_compat,
-                preflight,
+from . import (balance, capabilities, chat_api, desktop_notify, diagnose, editor_api, events_api, largefile, limits_api, log_export, media, project_map, quick_api, recheck, review_log, trace, diff_api, chat_store, plugin_api, dsh_skills, webauth, workspace, dsh_compat, preflight,
                 artifacts, picker, plugins_api, pycompletion, replay, resources, autopilot,
-                runner, samples, ui_settings, versions)
+                runner, samples, ui_settings, versions, graphical_api)
 from .tasks import Task, TaskStore, clean_rework_title as _clean_title
 from .webui_page import PAGE
 RalphLoop = None  # lazy: 首次运行任务时再导入
@@ -581,6 +578,7 @@ class UIServer:
                         self.send_header("Content-Length", str(len(body)))
                         self.end_headers()
                         self.wfile.write(body)
+                    elif parsed.path.startswith("/api/graphical/"): self._json(graphical_api.handle_get(outer, parsed.path, query))
                     elif parsed.path == "/api/state": self._json(outer.state())
                     elif parsed.path == "/api/pylib":
                         mod = query.get("module", [""])[0]
@@ -699,7 +697,8 @@ class UIServer:
                     self._json({"error": "unauthorized"}, 403); return
                 try:
                     data = self._read_json()
-                    if self.path == "/api/project":
+                    if self.path == "/api/graphical": self._json(graphical_api.handle_post(outer, data))
+                    elif self.path == "/api/project":
                         outer.set_project(str(data.get("path", "")))
                         self._json({"ok": True, "project": str(outer.project)})
                     elif self.path == "/api/file":

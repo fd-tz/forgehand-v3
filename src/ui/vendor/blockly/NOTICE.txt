@@ -1,0 +1,10 @@
+Forgehand v3 vendored third-party asset
+
+Package: Blockly 9.3.3
+License: Apache-2.0 (see LICENSE-2.0.txt in this directory)
+Source: https://unpkg.com/blockly@9.3.3/ (npm package "blockly")
+Files: blockly_compressed.js, blocks_compressed.js, python_compressed.js,
+       msg/zh-hans.js, msg/en.js, media/sprites.svg
+Modified: no. Loaded locally via /static/blockly/...; no CDN at runtime.
+
+Forgehand 自定义积木定义/工具箱/生成器见 ../forgehand/blocks.js（MIT，本项目自写）。

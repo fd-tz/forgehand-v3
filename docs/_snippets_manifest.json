@@ -2,19 +2,19 @@
   "sandbox_resolve": {
     "rel_path": "src/core/sandbox.py",
     "lines": "92-100",
-    "source_sha": "b918fa18e515309e4dfc157adda0577fa780a9569dd689c67dd6d46e6bf2b8b8",
+    "source_sha": "f4873fa77d08cae7c95e141fe1799c24e33ad57f245106dc0f36f841608e1bda",
     "truncated": false
   },
   "sandbox_limits": {
     "rel_path": "src/core/sandbox.py",
     "lines": "108-116",
-    "source_sha": "b918fa18e515309e4dfc157adda0577fa780a9569dd689c67dd6d46e6bf2b8b8",
+    "source_sha": "f4873fa77d08cae7c95e141fe1799c24e33ad57f245106dc0f36f841608e1bda",
     "truncated": false
   },
   "sandbox_sensitive": {
     "rel_path": "src/core/sandbox.py",
     "lines": "101-107",
-    "source_sha": "b918fa18e515309e4dfc157adda0577fa780a9569dd689c67dd6d46e6bf2b8b8",
+    "source_sha": "f4873fa77d08cae7c95e141fe1799c24e33ad57f245106dc0f36f841608e1bda",
     "truncated": false
   },
   "tools_perm": {
@@ -212,7 +212,7 @@
   "sandbox_run": {
     "rel_path": "src/core/sandbox.py",
     "lines": "64-96",
-    "source_sha": "b918fa18e515309e4dfc157adda0577fa780a9569dd689c67dd6d46e6bf2b8b8",
+    "source_sha": "f4873fa77d08cae7c95e141fe1799c24e33ad57f245106dc0f36f841608e1bda",
     "truncated": false
   },
   "config_get": {

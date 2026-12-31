@@ -36,7 +36,10 @@ packages = ["src", "src.core", "src.harness", "src.ui"]
          "ui/assets/*.png", "ui/samples/*/*.html", "ui/samples/*/sample.json",
          "ui/plugins/*/*", "ui/plugins/*.md", "ui/vendor/codemirror/*.js",
          "ui/vendor/codemirror/*.css", "ui/vendor/codemirror/mode/*/*.js",
-         "ui/vendor/codemirror/addon/*/*.js", "ui/vendor/codemirror/addon/*/*.css"]
+         "ui/vendor/codemirror/addon/*/*.js", "ui/vendor/codemirror/addon/*/*.css",
+         "ui/vendor/blockly/*.js", "ui/vendor/blockly/msg/*.js",
+         "ui/vendor/blockly/media/*.svg", "ui/vendor/blockly/LICENSE-2.0.txt",
+         "ui/vendor/forgehand/*.js", "ui/vendor/forgehand/*.css"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

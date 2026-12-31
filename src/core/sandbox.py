@@ -374,3 +374,52 @@ def run_command(
             return result
 
     return _run_plain(cmd, cwd, timeout, max_output_chars, env)
+
+
+def spawn_command(
+    cmd: list[str],
+    cwd: Path,
+    cpu_seconds: int = 30,
+    memory_mb: int = 512,
+    max_processes: int = 64,
+    env: dict[str, str] | None = None,
+) -> subprocess.Popen:
+    """启动受同一套门禁约束的子进程，返回 Popen 供调用方停止/重置。
+
+    与 run_command 共用 argv 归一化、环境清洗、平台闸门、rlimit/Job/setsid；
+    差别只是"超时与输出由调用方负责"，因为图形化运行需要"停止"按钮能
+    在另一个 HTTP 线程里真杀掉进程树。不新增任何放宽项。
+    Windows Job 句柄挂在返回对象的 _fh_job_handle 上：close_job 会按
+    KILL_ON_JOB_CLOSE 清理进程树，与 _run_windows_job 收尾一致。
+    """
+    env = _with_pythonpath(Path(cwd), env)
+    cmd = _normalize_python_command(list(cmd))
+    check_platform()
+    cmd, env = _unwrap_venv_python(cmd, env)
+    if cmd and runtime.is_frozen():
+        try:
+            cmd = runtime.translate_python(cmd, project=Path(cwd))
+        except RuntimeError as exc:
+            raise SandboxError(str(exc)) from exc
+
+    kwargs: dict[str, object] = {
+        "cwd": str(cwd), "stdout": subprocess.PIPE,
+        "stderr": subprocess.PIPE, "text": True, "env": _merge_env(env),
+    }
+    handle = None
+    if limits_available():
+        kwargs["preexec_fn"] = lambda: _apply_limits(
+            cpu_seconds, memory_mb, max_processes)
+    elif IS_WINDOWS:
+        kwargs["creationflags"] = winjob.creation_flags()
+        handle = winjob.create_job(cpu_seconds, memory_mb, max_processes)
+    try:
+        proc = subprocess.Popen(cmd, **kwargs)
+    except FileNotFoundError as exc:
+        if handle is not None:
+            winjob.close_job(handle)
+        raise SandboxError(f"命令不存在: {cmd[0]}") from exc
+    if handle is not None:
+        winjob.assign_process(handle, int(getattr(proc, "_handle", 0) or 0))
+        setattr(proc, "_fh_job_handle", handle)
+    return proc

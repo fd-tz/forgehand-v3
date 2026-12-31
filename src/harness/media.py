@@ -38,8 +38,13 @@ def static_file(root: Path, rel: str) -> tuple[bytes, str]:
         raise ValueError("非法资源路径")
     suffix = Path(safe).suffix.lower()
     types = {".js": "application/javascript", ".css": "text/css"}
-    if suffix not in types:
-        raise ValueError("只允许 js / css")
+    # Blockly 的扣件/垃圾桶图标只在这个固定目录里；其它 svg 一律不放行，
+    # /static/ 不能变成任意 svg 下载通道（门禁口径与原来只允许 js/css 一致）。
+    svg_ok = suffix == ".svg" and safe.startswith("blockly/media/")
+    if suffix not in types and not svg_ok:
+        raise ValueError("只允许 js / css（以及 blockly/media 下的 svg 图标）")
+    if suffix == ".svg":
+        types[".svg"] = "image/svg+xml"
     for base in (runtime.resource_path("src", "ui", "vendor"),
                  Path(root) / "src" / "ui" / "vendor",
                  runtime.app_root() / "src" / "ui" / "vendor"):
