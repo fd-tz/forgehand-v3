@@ -12,7 +12,7 @@
   var C = {
     event: '#e05a47', motion: '#3c7dd9', looks: '#8b5cf6',
     control: '#e09a2f', sensing: '#38a3a5', operator: '#4caf50',
-    variable: '#d97706', pen: '#0ea5e9', sound: '#ec4899', python: '#64748b'
+    variable: '#d97706', pen: '#0ea5e9', sound: '#ec4899', python: '#64748b', list: '#0891b2', text: '#0d9488', math: '#7c3aed'
   };
   var STMT = {previousStatement: null, nextStatement: null};
 
@@ -92,7 +92,35 @@
        value('A'), value('B')], C.python, {output: null}),
     def('fh_py_print', 'print 打印 %1', [value('VALUE')], C.python, STMT),
     def('fh_for_each', '对 %1 中的每个 %2 执行 %3',
-      [value('ITER'), field('VAR', 'item'), statement('DO')], C.python, STMT)
+      [value('ITER'), field('VAR', 'item'), statement('DO')], C.python, STMT),
+    def('fh_repeat_until', '重复执行直到 %1 %2',
+      [value('COND'), statement('DO')], C.control, STMT),
+    def('fh_break', '跳出循环', [], C.control, STMT),
+    def('fh_continue', '继续下一次循环', [], C.control, STMT),
+    def('fh_list_new', '创建空列表', [], C.list, {output: 'Array'}),
+    def('fh_list_add', '把 %1 加入列表 %2',
+      [value('VALUE'), value('LIST')], C.list, STMT),
+    def('fh_list_get', '列表 %1 的第 %2 项',
+      [value('LIST'), value('INDEX')], C.list, {output: null}),
+    def('fh_list_set', '把列表 %1 的第 %2 项设为 %3',
+      [value('LIST'), value('INDEX'), value('VALUE')], C.list, STMT),
+    def('fh_list_remove', '删除列表 %1 的第 %2 项',
+      [value('LIST'), value('INDEX')], C.list, STMT),
+    def('fh_list_len', '列表 %1 的长度', [value('LIST')], C.list, {output: 'Number'}),
+    def('fh_text_len', '文本 %1 的长度', [value('TEXT')], C.text, {output: 'Number'}),
+    def('fh_text_find', '在文本 %1 中查找 %2',
+      [value('TEXT'), value('SUB')], C.text, {output: 'Number'}),
+    def('fh_text_replace', '把文本 %1 中的 %2 替换为 %3',
+      [value('TEXT'), value('OLD'), value('NEW')], C.text, {output: 'String'}),
+    def('fh_text_upper', '文本 %1 转大写', [value('TEXT')], C.text, {output: 'String'}),
+    def('fh_text_lower', '文本 %1 转小写', [value('TEXT')], C.text, {output: 'String'}),
+    def('fh_text_split', '用 %2 分割文本 %1',
+      [value('TEXT'), value('SEP')], C.text, {output: 'Array'}),
+    def('fh_math', '数学 %1(%2)',
+      [dropdown('FN', [['√', 'sqrt'], ['向下取整', 'floor'], ['向上取整', 'ceil'],
+        ['sin', 'sin'], ['cos', 'cos'], ['tan', 'tan'], ['log', 'log'],
+        ['exp', 'exp'], ['绝对值', 'fabs']]), value('A')], C.math, {output: 'Number'}),
+    def('fh_math_pi', 'π', [], C.math, {output: 'Number'})
   ];
   Blockly.defineBlocksWithJsonArray(FH_BLOCKS);
 
@@ -132,6 +160,11 @@
         '<value name="B"><shadow type="fh_number"><field name="NUM">3</field></shadow></value>' +
         '</shadow></value></block>' +
       '<block type="fh_wait">' + shadowNum(1).replace('%N%', 'SECONDS') + '</block>' +
+      '<block type="fh_repeat_until"><value name="COND"><shadow type="fh_compare">' +
+        '<value name="A"><shadow type="fh_number"><field name="NUM">1</field></shadow></value>' +
+        '<value name="B"><shadow type="fh_number"><field name="NUM">0</field></shadow></value>' +
+        '</shadow></value></block>' +
+      '<block type="fh_break"></block><block type="fh_continue"></block>' +
       '<block type="fh_if_else"><value name="COND"><shadow type="fh_compare">' +
         '<value name="A"><shadow type="fh_number"><field name="NUM">5</field></shadow></value>' +
         '<value name="B"><shadow type="fh_number"><field name="NUM">3</field></shadow></value>' +
@@ -150,6 +183,19 @@
         '<value name="B"><shadow type="fh_number"><field name="NUM">1</field></shadow></value></block>' +
       '<block type="fh_compare"></block><block type="fh_random"></block>' +
       '<block type="fh_join"></block></category>' +
+    '<category name="列表" colour="' + C.list + '">' +
+      '<block type="fh_list_new"></block>' +
+      '<block type="fh_list_add"></block><block type="fh_list_get"></block>' +
+      '<block type="fh_list_set"></block><block type="fh_list_remove"></block>' +
+      '<block type="fh_list_len"></block></category>' +
+    '<category name="文本" colour="' + C.text + '">' +
+      '<block type="fh_text_len"><value name="TEXT"><shadow type="fh_text">' +
+        '<field name="TEXT">你好</field></shadow></value></block>' +
+      '<block type="fh_text_find"></block><block type="fh_text_replace"></block>' +
+      '<block type="fh_text_upper"></block><block type="fh_text_lower"></block>' +
+      '<block type="fh_text_split"></block></category>' +
+    '<category name="数学" colour="' + C.math + '">' +
+      '<block type="fh_math"></block><block type="fh_math_pi"></block></category>' +
     '<category name="Python 函数" colour="' + C.python + '">' +
       '<block type="fh_py_call"></block>' +
       '<block type="fh_py_print"><value name="VALUE"><shadow type="fh_text">' +
@@ -204,6 +250,16 @@
     statement('fh_pen_up', function () { return 'fh.pen_up()'; });
     statement('fh_beep', function () { return 'fh.beep()'; });
     statement('fh_py_print', function (b, g) { return 'fh.py_print(' + val(b, 'VALUE', g) + ')'; });
+    statement('fh_break', function () { return 'break'; });
+    statement('fh_continue', function () { return 'continue'; });
+    statement('fh_list_add', function (b, g) { return 'fh.list_add(' + val(b, 'LIST', g) + ', ' + val(b, 'VALUE', g) + ')'; });
+    statement('fh_list_set', function (b, g) { return 'fh.list_set(' + val(b, 'LIST', g) + ', ' + val(b, 'INDEX', g) + ', ' + val(b, 'VALUE', g) + ')'; });
+    statement('fh_list_remove', function (b, g) { return 'fh.list_remove(' + val(b, 'LIST', g) + ', ' + val(b, 'INDEX', g) + ')'; });
+    reg('fh_repeat_until', function (b, g) {
+      g = genOf(g);
+      return 'for _fh_until in range(1000):\n' + g.INDENT + 'if bool(' +
+        val(b, 'COND', g) + '): break\n' + stmt(b, 'DO', g);
+    });
     reg('fh_for_each', function (b, g) {
       g = genOf(g);
       var v = b.getFieldValue('VAR');
@@ -259,6 +315,44 @@
       g = genOf(g);
       return atom('fh.join(' + val(b, 'A', g) + ', ' + val(b, 'B', g) + ')', g);
     });
+    reg('fh_list_new', function (b, g) { return atom('[]', genOf(g)); });
+    reg('fh_list_get', function (b, g) {
+      g = genOf(g);
+      return atom('fh.list_get(' + val(b, 'LIST', g) + ', ' + val(b, 'INDEX', g) + ')', g);
+    });
+    reg('fh_list_len', function (b, g) {
+      g = genOf(g);
+      return atom('fh.list_len(' + val(b, 'LIST', g) + ')', g);
+    });
+    reg('fh_text_len', function (b, g) {
+      g = genOf(g);
+      return atom('fh.text_len(' + val(b, 'TEXT', g) + ')', g);
+    });
+    reg('fh_text_find', function (b, g) {
+      g = genOf(g);
+      return atom('fh.text_find(' + val(b, 'TEXT', g) + ', ' + val(b, 'SUB', g) + ')', g);
+    });
+    reg('fh_text_replace', function (b, g) {
+      g = genOf(g);
+      return atom('fh.text_replace(' + val(b, 'TEXT', g) + ', ' + val(b, 'OLD', g) + ', ' + val(b, 'NEW', g) + ')', g);
+    });
+    reg('fh_text_upper', function (b, g) {
+      g = genOf(g);
+      return atom('fh.text_upper(' + val(b, 'TEXT', g) + ')', g);
+    });
+    reg('fh_text_lower', function (b, g) {
+      g = genOf(g);
+      return atom('fh.text_lower(' + val(b, 'TEXT', g) + ')', g);
+    });
+    reg('fh_text_split', function (b, g) {
+      g = genOf(g);
+      return atom('fh.text_split(' + val(b, 'TEXT', g) + ', ' + val(b, 'SEP', g) + ')', g);
+    });
+    reg('fh_math', function (b, g) {
+      g = genOf(g);
+      return atom('fh.math(' + lit(b.getFieldValue('FN')) + ', ' + val(b, 'A', g) + ')', g);
+    });
+    reg('fh_math_pi', function (b, g) { return atom('_fh_math.pi', genOf(g)); });
     reg('fh_py_call', function (b, g) {
       g = genOf(g);
       var fn = b.getFieldValue('FN');

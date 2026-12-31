@@ -38,6 +38,7 @@ COMPARE_OPS = {">", "<", "==", ">=", "<=", "!="}
 
 # Python 基础函数白名单：(最少参数, 最多参数)。只开放表达式/纯计算类；
 # open / input / eval / exec / compile / globals 等留给后续“插件”层，不直接暴露。
+MATH_FUNCS = {"sqrt", "floor", "ceil", "sin", "cos", "tan", "log", "exp", "fabs"}
 PY_FUNCTIONS: dict[str, tuple[int, int]] = {
     "range": (1, 2), "len": (1, 1), "abs": (1, 1), "sum": (1, 2),
     "min": (1, 2), "max": (1, 2), "round": (1, 2), "pow": (2, 2),
@@ -70,6 +71,14 @@ CATEGORIES: list[dict[str, Any]] = [
      "blocks": ["fh_pen_down", "fh_pen_up", "fh_clear"]},
     {"id": "sound", "name": "声音", "colour": "#ec4899",
      "blocks": ["fh_beep"]},
+    {"id": "list", "name": "列表", "colour": "#0891b2",
+     "blocks": ["fh_list_new", "fh_list_add", "fh_list_get", "fh_list_set",
+                "fh_list_remove", "fh_list_len"]},
+    {"id": "text", "name": "文本", "colour": "#0d9488",
+     "blocks": ["fh_text_len", "fh_text_find", "fh_text_replace",
+                "fh_text_upper", "fh_text_lower", "fh_text_split"]},
+    {"id": "math", "name": "数学", "colour": "#7c3aed",
+     "blocks": ["fh_math", "fh_math_pi"]},
     {"id": "python", "name": "Python 函数", "colour": "#64748b",
      "blocks": ["fh_py_call", "fh_py_print", "fh_for_each"]},
     {"id": "variable", "name": "变量", "colour": "#d97706",
@@ -99,6 +108,27 @@ BLOCK_TYPES: dict[str, dict[str, Any]] = {
     "fh_py_print": {"kind": "statement", "fields": [], "inputs": {"VALUE": "v"}},
     "fh_for_each": {"kind": "statement", "fields": ["VAR"],
                     "inputs": {"ITER": "v", "DO": "s"}},
+    "fh_repeat_until": {"kind": "statement", "fields": [],
+                        "inputs": {"COND": "v", "DO": "s"}},
+    "fh_break": {"kind": "statement", "fields": [], "inputs": {}},
+    "fh_continue": {"kind": "statement", "fields": [], "inputs": {}},
+    "fh_list_new": {"kind": "value", "fields": [], "inputs": {}},
+    "fh_list_add": {"kind": "statement", "fields": [], "inputs": {"LIST": "v", "VALUE": "v"}},
+    "fh_list_get": {"kind": "value", "fields": [], "inputs": {"LIST": "v", "INDEX": "v"}},
+    "fh_list_set": {"kind": "statement", "fields": [],
+                    "inputs": {"LIST": "v", "INDEX": "v", "VALUE": "v"}},
+    "fh_list_remove": {"kind": "statement", "fields": [],
+                       "inputs": {"LIST": "v", "INDEX": "v"}},
+    "fh_list_len": {"kind": "value", "fields": [], "inputs": {"LIST": "v"}},
+    "fh_text_len": {"kind": "value", "fields": [], "inputs": {"TEXT": "v"}},
+    "fh_text_find": {"kind": "value", "fields": [], "inputs": {"TEXT": "v", "SUB": "v"}},
+    "fh_text_replace": {"kind": "value", "fields": [],
+                        "inputs": {"TEXT": "v", "OLD": "v", "NEW": "v"}},
+    "fh_text_upper": {"kind": "value", "fields": [], "inputs": {"TEXT": "v"}},
+    "fh_text_lower": {"kind": "value", "fields": [], "inputs": {"TEXT": "v"}},
+    "fh_text_split": {"kind": "value", "fields": [], "inputs": {"TEXT": "v", "SEP": "v"}},
+    "fh_math": {"kind": "value", "fields": ["FN"], "inputs": {"A": "v"}},
+    "fh_math_pi": {"kind": "value", "fields": [], "inputs": {}},
     "fh_py_call": {"kind": "value", "fields": ["FN"],
                    "inputs": {"A": "v", "B": "v"}},
     "fh_repeat": {"kind": "statement", "fields": [],
@@ -133,173 +163,7 @@ BLOCK_TYPES: dict[str, dict[str, Any]] = {
 
 # 生成代码自带的最小运行时：只往 stdout 打 FH: 指令，前端 canvas 回放。
 # 不 import 项目代码、不碰文件/网络，能直接在 Forgehand 的项目沙箱里跑。
-RUNTIME_PRELUDE = '''# -*- coding: utf-8 -*-
-"""Forgehand 图形化积木生成代码 · 由 /api/graphical/generate 生成。"""
-import json as _fh_json
-import math as _fh_math
-import sys as _fh_sys
-
-
-class _ForgehandStage:
-    """积木运行时：把动作记录成指令，渲染交给工作台右侧 canvas。"""
-    COLORS = ("#f59e0b", "#60a5fa", "#a78bfa", "#fb923c", "#fb7185",
-              "#34d399", "#e05a47", "#38a3a5")
-
-    def __init__(self):
-        self.x = 0.0
-        self.y = 0.0
-        self.heading = 0.0
-        self.visible = True
-        self.pen = True
-        self.size = 9.0
-        self.pen_color = self.COLORS[0]
-        self.vars = {}
-
-    def _emit(self, op, line=0, **kw):
-        data = {"op": op, "line": line, "x": round(self.x, 2),
-                "y": round(self.y, 2), "heading": round(self.heading, 2),
-                "visible": self.visible, "pen": self.pen, "size": round(self.size, 2),
-                "color": self.pen_color, "vars": dict(self.vars)}
-        data.update(kw)
-        _fh_sys.stdout.write("FH:" + _fh_json.dumps(data, ensure_ascii=False) + "\\n")
-        _fh_sys.stdout.flush()
-
-    def move(self, steps, line=0):
-        rad = _fh_math.radians(self.heading)
-        self.x += float(steps) * _fh_math.cos(rad)
-        self.y += float(steps) * _fh_math.sin(rad)
-        self._emit("move", line=line, steps=round(float(steps), 2))
-
-    def turn(self, deg, line=0):
-        self.heading = (self.heading + float(deg)) % 360
-        self._emit("turn", line=line, deg=round(float(deg), 2))
-
-    def goto(self, x, y, line=0):
-        self.x, self.y = float(x), float(y)
-        self._emit("goto", line=line)
-
-    def change_x(self, dx, line=0):
-        self.x += float(dx)
-        self._emit("move", line=line, steps=0, dx=round(float(dx), 2))
-
-    def change_y(self, dy, line=0):
-        self.y += float(dy)
-        self._emit("move", line=line, steps=0, dy=round(float(dy), 2))
-
-    def point(self, deg, line=0):
-        self.heading = float(deg) % 360
-        self._emit("point", line=line)
-
-    def say(self, text, line=0):
-        self._emit("say", line=line, text=str(text)[:200])
-
-    def say_for(self, text, seconds, line=0):
-        self.say(text, line)
-        self.wait(seconds, line)
-
-    def size(self, value, line=0):
-        try:
-            self.size = max(2.0, min(80.0, float(value)))
-        except (TypeError, ValueError):
-            self.size = 9.0
-        self._emit("size", line=line)
-
-    def clear(self, line=0):
-        self._emit("clear", line=line)
-
-    def pen_down(self, line=0):
-        self.pen = True
-        self._emit("pen_down", line=line)
-
-    def pen_up(self, line=0):
-        self.pen = False
-        self._emit("pen_up", line=line)
-
-    def beep(self, line=0):
-        self._emit("beep", line=line)
-
-    def py_print(self, value, line=0):
-        text = str(value)[:200]
-        print(text)
-        self.say(text, line)
-
-    def touching_edge(self):
-        return abs(self.x) > 170 or abs(self.y) > 120
-
-    @staticmethod
-    def random(a, b):
-        try:
-            a, b = int(float(a)), int(float(b))
-        except (TypeError, ValueError):
-            return 0
-        lo, hi = min(a, b), max(a, b)
-        return lo + (abs(hash((lo, hi))) % (hi - lo + 1))
-
-    @staticmethod
-    def join(a, b):
-        return str(a) + str(b)
-
-    def show(self, line=0):
-        self.visible = True
-        self._emit("show", line=line)
-
-    def hide(self, line=0):
-        self.visible = False
-        self._emit("hide", line=line)
-
-    def color(self, value, line=0):
-        text = str(value)
-        self.pen_color = text if text in self.COLORS and text.startswith("#") else self.COLORS[0]
-        self._emit("color", line=line)
-
-    def wait(self, seconds, line=0):
-        self._emit("wait", line=line, seconds=min(max(float(seconds), 0), 2.0))
-
-    def create_var(self, name, value, line=0):
-        self.vars[name] = value
-        self._emit("var", line=line, name=name, value=value)
-
-    def set_var(self, name, value, line=0):
-        self.vars[name] = value
-        self._emit("var", line=line, name=name, value=value)
-
-    def change_var(self, name, delta, line=0):
-        old = self.vars.get(name, 0)
-        try:
-            self.vars[name] = old + delta
-        except TypeError:
-            self.vars[name] = delta
-        self._emit("var", line=line, name=name, value=self.vars[name])
-
-    def get_var(self, name):
-        return self.vars.get(name, 0)
-
-    @staticmethod
-    def div(a, b):
-        try:
-            return float(a) / float(b) if float(b) else 0
-        except (TypeError, ValueError):
-            return 0
-
-    @staticmethod
-    def cmp(a, b, op):
-        try:
-            a, b = float(a), float(b)
-        except (TypeError, ValueError):
-            a, b = str(a), str(b)
-        return {">": lambda: a > b, "<": lambda: a < b,
-                "==": lambda: a == b, ">=": lambda: a >= b,
-                "<=": lambda: a <= b, "!=": lambda: a != b}.get(
-                    op, lambda: False)()
-
-    def finish(self, line=0):
-        self._emit("finish", line=line)
-
-
-fh = _ForgehandStage()
-# --- 积木代码开始 ---
-'''
-
+from .graphical_prelude import RUNTIME_PRELUDE
 PRELUDE_LINES = len(RUNTIME_PRELUDE.splitlines())
 
 
@@ -362,8 +226,8 @@ def _walk(data: Any, seen: list[int]) -> None:
         text = _str_field(value, key)
         if key == "VAR":
             _var_name(text)
-        elif key == "FN" and text not in PY_FUNCTIONS:
-            raise GraphicalError("Python 函数不在白名单")
+        elif key == "FN" and text not in (PY_FUNCTIONS if block_type == "fh_py_call" else MATH_FUNCS):
+            raise GraphicalError("函数不在白名单")
         elif key == "OP" and text not in ARITH_OPS | COMPARE_OPS:
             raise GraphicalError("运算符不合法")
         elif key == "NUM":
@@ -470,6 +334,30 @@ def _gen_value(block: dict | None) -> str:
         return f"fh.join({_value(block, 'A')}, {_value(block, 'B')})"
     if kind == "fh_touching_edge":
         return "fh.touching_edge()"
+    if kind == "fh_list_new":
+        return "[]"
+    if kind == "fh_list_get":
+        return f"fh.list_get({_value(block, 'LIST')}, {_value(block, 'INDEX')})"
+    if kind == "fh_list_len":
+        return f"fh.list_len({_value(block, 'LIST')})"
+    if kind == "fh_text_len":
+        return f"fh.text_len({_value(block, 'TEXT')})"
+    if kind == "fh_text_find":
+        return f"fh.text_find({_value(block, 'TEXT')}, {_value(block, 'SUB')})"
+    if kind == "fh_text_replace":
+        return f"fh.text_replace({_value(block, 'TEXT')}, {_value(block, 'OLD')}, {_value(block, 'NEW')})"
+    if kind in ("fh_text_upper", "fh_text_lower"):
+        method = "text_upper" if kind == "fh_text_upper" else "text_lower"
+        return f"fh.{method}({_value(block, 'TEXT')})"
+    if kind == "fh_text_split":
+        return f"fh.text_split({_value(block, 'TEXT')}, {_value(block, 'SEP')})"
+    if kind == "fh_math":
+        fn = _str_field(fields.get("FN", "sqrt"), "FN")
+        if fn not in MATH_FUNCS:
+            raise GraphicalError("数学函数不在白名单")
+        return f"fh.math({_py_str(fn)}, {_value(block, 'A')})"
+    if kind == "fh_math_pi":
+        return "_fh_math.pi"
     if kind == "fh_py_call":
         fn = _str_field(fields.get("FN", ""), "FN")
         if fn not in PY_FUNCTIONS:
@@ -559,6 +447,20 @@ def _gen_statement(block: dict, indent: int, out: list[str]) -> None:
         _stack(block, "ELSE", indent + 1, out)
     elif kind == "fh_py_print":
         _emit(out, indent, f"fh.py_print({_value(block, 'VALUE')}, line={line})")
+    elif kind == "fh_repeat_until":
+        _emit(out, indent, f"for _fh_until{indent} in range(1000):")
+        _emit(out, indent + 1, f"if bool({_value(block, 'COND')}): break")
+        _stack(block, "DO", indent + 1, out)
+    elif kind == "fh_break":
+        _emit(out, indent, "break")
+    elif kind == "fh_continue":
+        _emit(out, indent, "continue")
+    elif kind == "fh_list_add":
+        _emit(out, indent, f"fh.list_add({_value(block, 'LIST')}, {_value(block, 'VALUE')}, line={line})")
+    elif kind == "fh_list_set":
+        _emit(out, indent, f"fh.list_set({_value(block, 'LIST')}, {_value(block, 'INDEX')}, {_value(block, 'VALUE')}, line={line})")
+    elif kind == "fh_list_remove":
+        _emit(out, indent, f"fh.list_remove({_value(block, 'LIST')}, {_value(block, 'INDEX')}, line={line})")
     elif kind == "fh_for_each":
         var = _py_str(_var_name(fields.get("VAR", "item")))
         item = f"_fh_item{indent}"

@@ -337,3 +337,33 @@ def test_python_builtins_and_for_each(tmp_path):
     assert result["ok"]
     says = [i.get("text") for i in result["instructions"] if i["op"] == "say"]
     assert says[:3] == ["3", "1", "2"]
+
+
+def test_list_text_math_blocks(tmp_path):
+    num = lambda n: {"block": {"type": "fh_number", "fields": {"NUM": str(n)}}}
+    text = lambda s: {"block": {"type": "fh_text", "fields": {"TEXT": s}}}
+    var = lambda n: {"block": {"type": "fh_var_get", "fields": {"VAR": n}}}
+    def pr(value):
+        return {"type": "fh_py_print", "inputs": {"VALUE": value}}
+    chain = [
+        {"type": "fh_var_set", "fields": {"VAR": "xs"},
+         "inputs": {"VALUE": {"block": {"type": "fh_list_new"}}}},
+        {"type": "fh_list_add", "inputs": {"LIST": var("xs"), "VALUE": text("a")}},
+        {"type": "fh_list_add", "inputs": {"LIST": var("xs"), "VALUE": text("b")}},
+        pr({"block": {"type": "fh_list_len", "inputs": {"LIST": var("xs")}}}),
+        pr({"block": {"type": "fh_text_upper", "inputs": {"TEXT": text("hi")}}}),
+        pr({"block": {"type": "fh_text_replace", "inputs": {
+            "TEXT": text("hello"), "OLD": text("l"), "NEW": text("L")}}}),
+        pr({"block": {"type": "fh_math", "fields": {"FN": "sqrt"},
+                      "inputs": {"A": num(9)}}}),
+    ]
+    for a, b in zip(chain, chain[1:]):
+        a["next"] = {"block": b}
+    ws = {"blocks": {"blocks": [{"type": "fh_event_start",
+                                  "inputs": {"DO": {"block": chain[0]}}}]}}
+    code = graphical.generate_python(ws)
+    compile(code, "<graphical>", "exec")
+    result = graphical_runtime.GraphicalRuntime().run(tmp_path, ws)
+    assert result["ok"]
+    says = [i.get("text") for i in result["instructions"] if i["op"] == "say"]
+    assert says[:4] == ["2", "HI", "heLLo", "3.0"]
