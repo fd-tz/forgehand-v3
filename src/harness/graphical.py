@@ -410,7 +410,9 @@ def _gen_statement(block: dict, indent: int, out: list[str]) -> None:
     fields = block.get("fields") or {}
     line = _line_no(out)
     if kind == "fh_event_start":
-        _stack(block, "DO", indent, out)
+        # 新样式是帽子块，后续语句走 next 链；仍兼容旧项目里的 DO 包法。
+        if _input_block(block, "DO"):
+            _stack(block, "DO", indent, out)
     elif kind in ("fh_move", "fh_turn", "fh_say", "fh_show", "fh_hide",
                   "fh_color", "fh_wait", "fh_say_for", "fh_size", "fh_clear",
                   "fh_pen_down", "fh_pen_up", "fh_beep", "fh_goto_xy",
@@ -661,7 +663,7 @@ def _example_draw() -> dict:
         _b("fh_var_create", {"VAR": "边长"}, {"VALUE": _num(80)}),
         _b("fh_repeat", inputs={"TIMES": _num(4), "DO": inner}),
         _b("fh_say", inputs={"TEXT": _text("画好啦！")}))
-    return _ws([_b("fh_event_start", inputs={"DO": top})])
+    return _ws([_b("fh_event_start", nxt=top)])
 
 
 def _example_mole() -> dict:
@@ -678,7 +680,7 @@ def _example_mole() -> dict:
         _b("fh_var_create", {"VAR": "分数"}, {"VALUE": _num(0)}),
         _b("fh_repeat", inputs={"TIMES": _num(6), "DO": inner}),
         _b("fh_say", inputs={"TEXT": _text("游戏结束，看看分数变量！")}))
-    return _ws([_b("fh_event_start", inputs={"DO": top})])
+    return _ws([_b("fh_event_start", nxt=top)])
 
 
 EXAMPLES = [

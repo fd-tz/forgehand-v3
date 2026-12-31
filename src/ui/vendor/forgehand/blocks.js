@@ -35,7 +35,7 @@
   }
 
   var FH_BLOCKS = [
-    def('fh_event_start', '当 ▶ 启动 %1', [statement('DO')], C.event),
+    def('fh_event_start', '当 ▶ 启动', [], C.event, {nextStatement: null}),
     def('fh_move', '移动 %1 步', [value('STEPS')], C.motion, STMT),
     def('fh_turn', '右转 %1 度', [value('DEG')], C.motion, STMT),
     def('fh_say', '说 %1', [value('TEXT')], C.looks, STMT),
