@@ -12,7 +12,7 @@
   var C = {
     event: '#e05a47', motion: '#3c7dd9', looks: '#8b5cf6',
     control: '#e09a2f', sensing: '#38a3a5', operator: '#4caf50',
-    variable: '#d97706'
+    variable: '#d97706', pen: '#0ea5e9', sound: '#ec4899'
   };
   var STMT = {previousStatement: null, nextStatement: null};
 
@@ -51,7 +51,7 @@
     def('fh_number', '%1', [field('NUM', '10')], C.operator, {output: 'Number'}),
     def('fh_text', '文字 %1', [field('TEXT', '你好')], C.operator, {output: 'String'}),
     def('fh_arith', '%1 %2 %3', [value('A'),
-      dropdown('OP', [['+', '+'], ['−', '-'], ['×', '*'], ['÷', '/']]), value('B')],
+      dropdown('OP', [['+', '+'], ['−', '-'], ['×', '*'], ['÷', '/'], ['除以…取余', '%']]), value('B')],
       C.operator, {output: 'Number'}),
     def('fh_compare', '%1 %2 %3', [value('A'),
       dropdown('OP', [['>', '>'], ['<', '<'], ['=', '=='], ['≥', '>='], ['≤', '<='], ['≠', '!=']]),
@@ -60,7 +60,24 @@
       [field('VAR', '分数'), value('VALUE')], C.variable, STMT),
     def('fh_var_set', '设置 %1 为 %2', [field('VAR', '分数'), value('VALUE')], C.variable, STMT),
     def('fh_var_change', '将 %1 增加 %2', [field('VAR', '分数'), value('VALUE')], C.variable, STMT),
-    def('fh_var_get', '变量 %1', [field('VAR', '分数')], C.variable, {output: null})
+    def('fh_var_get', '变量 %1', [field('VAR', '分数')], C.variable, {output: null}),
+    def('fh_goto_xy', '移到 x %1 y %2', [value('X'), value('Y')], C.motion, STMT),
+    def('fh_change_x', '将 x 坐标增加 %1', [value('DX')], C.motion, STMT),
+    def('fh_change_y', '将 y 坐标增加 %1', [value('DY')], C.motion, STMT),
+    def('fh_point', '面向 %1 度', [value('DEG')], C.motion, STMT),
+    def('fh_say_for', '说 %1 %2 秒', [value('TEXT'), value('SECONDS')], C.looks, STMT),
+    def('fh_size', '将大小设为 %1', [value('SIZE')], C.looks, STMT),
+    def('fh_if_else', '如果 %1 那么 %2 否则 %3',
+      [value('COND'), statement('DO'), statement('ELSE')], C.control, STMT),
+    def('fh_random', '在 %1 和 %2 之间取随机数', [value('A'), value('B')],
+      C.operator, {output: 'Number'}),
+    def('fh_join', '连接 %1 和 %2', [value('A'), value('B')],
+      C.operator, {output: 'String'}),
+    def('fh_touching_edge', '碰到边缘？', [], C.sensing, {output: 'Boolean'}),
+    def('fh_pen_down', '落笔', [], C.sensing, STMT),
+    def('fh_pen_up', '抬笔', [], C.sensing, STMT),
+    def('fh_clear', '清空画布', [], C.looks, STMT),
+    def('fh_beep', '响铃', [], C.looks, STMT)
   ];
   Blockly.defineBlocksWithJsonArray(FH_BLOCKS);
 
@@ -77,26 +94,47 @@
       '<block type="fh_event_start"></block></category>' +
     '<category name="运动" colour="' + C.motion + '">' +
       '<block type="fh_move">' + shadowNum(10).replace('%N%', 'STEPS') + '</block>' +
-      '<block type="fh_turn">' + shadowNum(90).replace('%N%', 'DEG') + '</block></category>' +
+      '<block type="fh_turn">' + shadowNum(90).replace('%N%', 'DEG') + '</block>' +
+      '<block type="fh_goto_xy">' + shadowNum(0).replace('%N%', 'X') +
+        shadowNum(0).replace('%N%', 'Y') + '</block>' +
+      '<block type="fh_change_x">' + shadowNum(10).replace('%N%', 'DX') + '</block>' +
+      '<block type="fh_change_y">' + shadowNum(10).replace('%N%', 'DY') + '</block>' +
+      '<block type="fh_point">' + shadowNum(90).replace('%N%', 'DEG') + '</block></category>' +
     '<category name="外观" colour="' + C.looks + '">' +
       '<block type="fh_say"><value name="TEXT"><shadow type="fh_text">' +
         '<field name="TEXT">你好！</field></shadow></value></block>' +
       '<block type="fh_show"></block><block type="fh_hide"></block>' +
       '<block type="fh_color"><value name="COLOR"><shadow type="fh_text">' +
-        '<field name="TEXT">#60a5fa</field></shadow></value></block></category>' +
+        '<field name="TEXT">#60a5fa</field></shadow></value></block>' +
+      '<block type="fh_say_for"><value name="TEXT"><shadow type="fh_text">' +
+        '<field name="TEXT">你好！</field></shadow></value>' + shadowNum(1).replace('%N%', 'SECONDS') + '</block>' +
+      '<block type="fh_size">' + shadowNum(9).replace('%N%', 'SIZE') + '</block>' +
+      '<block type="fh_clear"></block></category>' +
     '<category name="控制" colour="' + C.control + '">' +
       '<block type="fh_repeat">' + shadowNum(4).replace('%N%', 'TIMES') + '</block>' +
       '<block type="fh_if"><value name="COND"><shadow type="fh_compare">' +
         '<value name="A"><shadow type="fh_number"><field name="NUM">5</field></shadow></value>' +
         '<value name="B"><shadow type="fh_number"><field name="NUM">3</field></shadow></value>' +
         '</shadow></value></block>' +
-      '<block type="fh_wait">' + shadowNum(1).replace('%N%', 'SECONDS') + '</block></category>' +
+      '<block type="fh_wait">' + shadowNum(1).replace('%N%', 'SECONDS') + '</block>' +
+      '<block type="fh_if_else"><value name="COND"><shadow type="fh_compare">' +
+        '<value name="A"><shadow type="fh_number"><field name="NUM">5</field></shadow></value>' +
+        '<value name="B"><shadow type="fh_number"><field name="NUM">3</field></shadow></value>' +
+        '</shadow></value></block></category>' +
+    '<category name="画笔" colour="' + C.pen + '">' +
+      '<block type="fh_pen_down"></block><block type="fh_pen_up"></block>' +
+      '<block type="fh_clear"></block></category>' +
+    '<category name="声音" colour="' + C.sound + '">' +
+      '<block type="fh_beep"></block></category>' +
     '<category name="侦测" colour="' + C.sensing + '">' +
       '<block type="fh_sense_x"></block><block type="fh_sense_y"></block>' +
-      '<block type="fh_sense_heading"></block></category>' +
+      '<block type="fh_sense_heading"></block><block type="fh_touching_edge"></block></category>' +
     '<category name="运算" colour="' + C.operator + '">' +
       '<block type="fh_number"></block><block type="fh_text"></block>' +
-      '<block type="fh_arith"></block><block type="fh_compare"></block></category>' +
+      '<block type="fh_arith"><value name="A"><shadow type="fh_number"><field name="NUM">1</field></shadow></value>' +
+        '<value name="B"><shadow type="fh_number"><field name="NUM">1</field></shadow></value></block>' +
+      '<block type="fh_compare"></block><block type="fh_random"></block>' +
+      '<block type="fh_join"></block></category>' +
     '<category name="变量" colour="' + C.variable + '">' +
       '<block type="fh_var_create">' + shadowNum(0).replace('%N%', 'VALUE') + '</block>' +
       '<block type="fh_var_set">' + shadowNum(1).replace('%N%', 'VALUE') + '</block>' +
@@ -129,9 +167,19 @@
     reg('fh_event_start', function (b, g) { return stmt(b, 'DO', genOf(g)); });
     statement('fh_move', function (b, g) { return 'fh.move(' + val(b, 'STEPS', g) + ')'; });
     statement('fh_turn', function (b, g) { return 'fh.turn(' + val(b, 'DEG', g) + ')'; });
+    statement('fh_goto_xy', function (b, g) { return 'fh.goto(' + val(b, 'X', g) + ', ' + val(b, 'Y', g) + ')'; });
+    statement('fh_change_x', function (b, g) { return 'fh.change_x(' + val(b, 'DX', g) + ')'; });
+    statement('fh_change_y', function (b, g) { return 'fh.change_y(' + val(b, 'DY', g) + ')'; });
+    statement('fh_point', function (b, g) { return 'fh.point(' + val(b, 'DEG', g) + ')'; });
     statement('fh_say', function (b, g) { return 'fh.say(' + val(b, 'TEXT', g) + ')'; });
     statement('fh_show', function () { return 'fh.show()'; });
     statement('fh_hide', function () { return 'fh.hide()'; });
+    statement('fh_say_for', function (b, g) { return 'fh.say_for(' + val(b, 'TEXT', g) + ', ' + val(b, 'SECONDS', g) + ')'; });
+    statement('fh_size', function (b, g) { return 'fh.size(' + val(b, 'SIZE', g) + ')'; });
+    statement('fh_clear', function () { return 'fh.clear()'; });
+    statement('fh_pen_down', function () { return 'fh.pen_down()'; });
+    statement('fh_pen_up', function () { return 'fh.pen_up()'; });
+    statement('fh_beep', function () { return 'fh.beep()'; });
     statement('fh_color', function (b, g) { return 'fh.color(' + val(b, 'COLOR', g) + ')'; });
     statement('fh_wait', function (b, g) {
       return 'fh.wait(min(' + val(b, 'SECONDS', g) + ', 2.0))';
@@ -144,6 +192,11 @@
     reg('fh_if', function (b, g) {
       g = genOf(g);
       return 'if bool(' + val(b, 'COND', g) + '):\n' + stmt(b, 'DO', g);
+    });
+    reg('fh_if_else', function (b, g) {
+      g = genOf(g);
+      return 'if bool(' + val(b, 'COND', g) + '):\n' + stmt(b, 'DO', g) +
+        'else:\n' + stmt(b, 'ELSE', g);
     });
     statement('fh_var_create', function (b, g) {
       return 'fh.create_var(' + lit(b.getFieldValue('VAR')) + ', ' + val(b, 'VALUE', g) + ')';
@@ -167,6 +220,15 @@
     reg('fh_sense_x', function (b, g) { return atom('fh.x', genOf(g)); });
     reg('fh_sense_y', function (b, g) { return atom('fh.y', genOf(g)); });
     reg('fh_sense_heading', function (b, g) { return atom('fh.heading', genOf(g)); });
+    reg('fh_touching_edge', function (b, g) { return atom('fh.touching_edge()', genOf(g)); });
+    reg('fh_random', function (b, g) {
+      g = genOf(g);
+      return atom('fh.random(' + val(b, 'A', g) + ', ' + val(b, 'B', g) + ')', g);
+    });
+    reg('fh_join', function (b, g) {
+      g = genOf(g);
+      return atom('fh.join(' + val(b, 'A', g) + ', ' + val(b, 'B', g) + ')', g);
+    });
     reg('fh_arith', function (b, g) {
       g = genOf(g);
       var a = val(b, 'A', g), c = val(b, 'B', g), op = b.getFieldValue('OP');

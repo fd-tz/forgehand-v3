@@ -96,7 +96,7 @@ Windows 宿主构建需要 .NET 8 SDK + MSVC；发布脚本在 `v3/`。
 
 ## 验证
 
-- Windows：`pytest tests -q` → **974 项测试（974 个测试函数，pytest 实际收集 1008 个用例）全部通过**
+- Windows：`pytest tests -q` → **975 项测试（975 个测试函数，pytest 实际收集 1009 个用例）全部通过**
 - v3：`pytest v3/tests -q` → **17 passed**
 - Linux 沙盒：**1001 passed / 0 failed / 7 skipped**
 - C++ / C# 编译通过

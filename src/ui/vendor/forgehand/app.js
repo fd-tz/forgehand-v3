@@ -73,6 +73,16 @@
 
   // ---------------- canvas 预览 ----------------
   function canvas() { return $('ghCanvas'); }
+  var audioCtx = null;
+  function beep() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      var osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.frequency.value = 660; gain.gain.value = 0.06;
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + 0.12);
+    } catch (e) {}
+  }
   function clearCanvas() {
     var c = canvas();
     if (!c) return;
@@ -102,7 +112,7 @@
     if (actor.visible) {
       ctx.fillStyle = actor.color;
       ctx.beginPath();
-      ctx.arc(ox + actor.x, oy - actor.y, 9, 0, Math.PI * 2);
+      ctx.arc(ox + actor.x, oy - actor.y, Math.max(3, Number(actor.size || 9) / 2), 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5;
       var rad = actor.heading * Math.PI / 180;
@@ -129,7 +139,7 @@
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   async function replay(instructions) {
     var token = ++replayToken;
-    var actor = {x: 0, y: 0, heading: 0, visible: true, color: '#f59e0b'};
+    var actor = {x: 0, y: 0, heading: 0, visible: true, pen: true, size: 9, color: '#f59e0b'};
     var trails = [], say = '', vars = {};
     draw(actor, trails, say, vars);
     for (var i = 0; i < (instructions || []).length; i++) {
@@ -141,8 +151,12 @@
       if (typeof d.heading === 'number') actor.heading = d.heading;
       if (typeof d.visible === 'boolean') actor.visible = d.visible;
       if (typeof d.color === 'string') actor.color = d.color;
+      if (typeof d.pen === 'boolean') actor.pen = d.pen;
+      if (typeof d.size === 'number') actor.size = Math.max(2, Math.min(80, d.size));
       if (d.vars && typeof d.vars === 'object') vars = d.vars;
-      if (d.op === 'move') {
+      if (d.op === 'clear') { trails = []; say = ''; }
+      if (d.op === 'beep') beep();
+      if (d.op === 'move' && actor.pen) {
         var rad = actor.heading * Math.PI / 180;
         var x1 = actor.x - Number(d.steps || 0) * Math.cos(rad);
         var y1 = actor.y - Number(d.steps || 0) * Math.sin(rad);
@@ -216,6 +230,7 @@
     if (!ws) return;
     ++replayToken;
     status('正在项目沙箱里运行…');
+    var sb = $('ghStop'); if (sb) sb.disabled = false;
     try {
       var d = await action('run', {workspace: workspaceJson()});
       if (d.code) setCode(d.code);
@@ -228,12 +243,14 @@
         (d.timed_out ? '（超时，已停止）' : ''));
       replay(d.instructions);
     } catch (e) { status('运行失败：' + e.message, true); }
+    finally { if (sb) sb.disabled = true; }
   }
   async function stop() {
     ++replayToken;
     try {
       await ghApi('/api/graphical', {action: 'stop'});
       status('已停止运行');
+      var sb = $('ghStop'); if (sb) sb.disabled = true;
     } catch (e) { status('停止失败：' + e.message, true); }
   }
   async function reset() {
@@ -295,6 +312,36 @@
     var again = $('ghGuideAgain');
     if (again) again.onclick = function () { el.style.display = 'flex'; };
   }
+  function setFullscreen(on) {
+    document.body.classList.toggle('ghFull', !!on);
+    var btn = $('ghFull');
+    if (btn) btn.textContent = on ? '退出全屏' : '全屏';
+    if (ws && window.Blockly) setTimeout(function () { Blockly.svgResize(ws); }, 30);
+  }
+  async function copyCode() {
+    var el = $('ghCode');
+    if (!el) return;
+    try { await navigator.clipboard.writeText(el.innerText || el.textContent || '');
+      status('代码已复制'); } catch (e) { status('复制失败，请手动选择代码', true); }
+  }
+  function bindSplitter() {
+    var bar = $('ghSplit'), right = document.querySelector('#paneGraphical .ghRight');
+    if (!bar || !right) return;
+    bar.onmousedown = function (ev) {
+      ev.preventDefault();
+      var move = function (e) {
+        var host = $('paneGraphical').getBoundingClientRect();
+        var w = Math.max(260, Math.min(host.width * 0.65, host.right - e.clientX - 8));
+        right.style.width = w + 'px';
+        if (ws && window.Blockly) Blockly.svgResize(ws);
+      }, up = function () {
+        document.removeEventListener('mousemove', move);
+        document.removeEventListener('mouseup', up);
+      };
+      document.addEventListener('mousemove', move);
+      document.addEventListener('mouseup', up);
+    };
+  }
   function bind(name_, fn) {
     var el = $(name_);
     if (el) el.onclick = fn;
@@ -332,6 +379,18 @@
       guide();
       bind('ghGenerate', generate);
       bind('ghRun', run);
+      bind('ghFull', function () { setFullscreen(!document.body.classList.contains('ghFull')); });
+      bind('ghCopy', copyCode);
+      bindSplitter();
+      var stopBtn = $('ghStop');
+      if (stopBtn) stopBtn.disabled = true;
+      document.addEventListener('keydown', function (e) {
+        var pane = $('paneGraphical');
+        if (!pane || !pane.classList.contains('on')) return;
+        if (e.key === 'Escape' && document.body.classList.contains('ghFull')) { e.preventDefault(); setFullscreen(false); }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); }
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(); }
+      });
       bind('ghStop', stop);
       bind('ghReset', reset);
       bind('ghSave', save);

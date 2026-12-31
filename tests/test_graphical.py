@@ -293,3 +293,27 @@ def test_ui_graphical_api_endpoints(tmp_path):
     finally:
         graphical_runtime.RUNTIME.reset()
         server.stop()
+
+
+def test_expanded_blocks_generate_and_replay(tmp_path):
+    num = lambda n: {"block": {"type": "fh_number", "fields": {"NUM": str(n)}}}
+    goto = {"type": "fh_goto_xy", "inputs": {
+        "X": {"block": {"type": "fh_random", "inputs": {"A": num(1), "B": num(5)}}},
+        "Y": num(2)}}
+    beep = {"type": "fh_beep", "next": {"block": goto}}
+    pen = {"type": "fh_pen_up", "next": {"block": beep}}
+    say = {"type": "fh_say_for", "inputs": {
+        "TEXT": {"block": {"type": "fh_text", "fields": {"TEXT": "hi"}}},
+        "SECONDS": num(1)}}
+    ifelse = {"type": "fh_if_else", "inputs": {
+        "COND": {"block": {"type": "fh_compare", "fields": {"OP": ">"},
+                           "inputs": {"A": num(1), "B": num(0)}}},
+        "DO": {"block": pen}, "ELSE": {"block": say}}}
+    ws = {"blocks": {"blocks": [{"type": "fh_event_start",
+                                  "inputs": {"DO": {"block": ifelse}}}]}}
+    code = graphical.generate_python(ws)
+    compile(code, "<graphical>", "exec")
+    assert "if bool(" in code and "else:" in code and "fh.pen_up" in code and "fh.beep" in code
+    assert "fh.random(" in code and "fh.say_for(" in code
+    result = graphical_runtime.GraphicalRuntime().run(tmp_path, ws)
+    assert result["ok"] and any(i["op"] == "beep" for i in result["instructions"])

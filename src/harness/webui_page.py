@@ -7,7 +7,7 @@ PAGE = r"""<!DOCTYPE html>
 <link rel="stylesheet" href="/static/codemirror/codemirror.min.css">
 <link rel="stylesheet" href="/static/codemirror/addon/dialog/dialog.min.css">
 <link rel="stylesheet" href="/static/codemirror/addon/fold/foldgutter.min.css">
-<link rel="stylesheet" href="/static/forgehand/graphical.css">
+<link rel="stylesheet" href="/static/forgehand/graphical.css?v=20261231">
 <title>锻匠 · Forgehand</title>
 <style>
 :root{--bg:#0e1116;--panel:#151a22;--line:#252c38;--ink:#e6e9ef;--mut:#98a2b3;--acc:#f59e0b;--warn:#fbbf24;--bad:#f87171;--head:#0b0e13;--btn:#1f2937;--field:#0b0e13;--hover:#1b2330;--line2:#334155;--badge:#1f2937}
@@ -708,12 +708,13 @@ body[data-theme="paper"] .fh-hero__subtitle{color:var(--fh-muted)}
      <button id="ghLoad">加载</button><button id="ghSave">保存</button><button id="ghDelete">删除</button>
      <button id="ghClear" title="清空工作区">清空</button><button id="ghRefresh">刷新</button>
      <button id="ghGenerate">生成代码</button><button class="primary" id="ghRun">运行</button>
-     <button id="ghStop">停止</button><button id="ghReset">重置</button>
+     <button id="ghStop">停止</button><button id="ghReset">重置</button><button id="ghFull" title="全屏（Esc 退出）">全屏</button>
     </div>
     <div class="ghBody">
      <div class="ghLeft"><div id="ghBlockly"></div></div>
+     <div id="ghSplit" class="ghSplit" title="拖动调整代码区宽度"></div>
      <div class="ghRight">
-      <div class="ghRightHead"><b>代码</b><span id="ghStatus" class="mut">点一个示例开始</span></div>
+      <div class="ghRightHead"><b>代码</b><span id="ghStatus" class="mut">点一个示例开始</span><span class="sp"></span><button id="ghCopy" title="复制生成的代码">复制</button></div>
       <pre id="ghCode" class="ghCode"></pre>
       <div class="ghRightHead"><b>预览</b><span class="sp"></span><span class="mut">turtle 风格的本地画布</span></div>
       <canvas id="ghCanvas" width="360" height="260"></canvas>
@@ -958,8 +959,8 @@ body[data-theme="paper"] .fh-hero__subtitle{color:var(--fh-muted)}
 <script src="/static/blockly/blocks_compressed.js"></script>
 <script src="/static/blockly/python_compressed.js"></script>
 <script src="/static/blockly/msg/zh-hans.js"></script>
-<script src="/static/forgehand/blocks.js"></script>
-<script src="/static/forgehand/app.js"></script>
+<script src="/static/forgehand/blocks.js?v=20261231"></script>
+<script src="/static/forgehand/app.js?v=20261231"></script>
 <div id="sleepVeil" class="sleepVeil"><div class="sleepDot"></div><div class="box">挂机运行中<br><span class="mut">屏幕已调暗；到点或预算耗尽会自动停止</span></div><button onclick="stopAuto()">停止挂机</button></div>
 <script>
 let state={},currentFile="",currentDir="",pickDir="",lastTs=0,largeDoc=false;

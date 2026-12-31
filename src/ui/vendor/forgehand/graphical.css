@@ -9,7 +9,9 @@
 .ghBody{display:flex;gap:8px;flex:1;min-height:0}
 .ghLeft{flex:1;min-width:0;position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
 #ghBlockly{position:absolute;inset:0;width:100%;height:100%}
-.ghRight{width:390px;flex:none;display:flex;flex-direction:column;gap:6px;min-height:0}
+.ghSplit{width:6px;flex:none;cursor:col-resize;border-radius:4px;background:transparent;transition:background .15s}
+.ghSplit:hover{background:color-mix(in srgb,var(--acc) 35%,transparent)}
+.ghRight{width:390px;flex:none;display:flex;flex-direction:column;gap:6px;min-height:0;min-width:260px;max-width:65%}
 @media(max-width:1100px){.ghRight{width:300px}}
 .ghRightHead{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--mut);flex:none}
 .ghRightHead .sp{flex:1}
@@ -20,6 +22,11 @@
 #ghCanvas{width:100%;max-height:260px;background:var(--field);border:1px solid var(--line);border-radius:8px;flex:none}
 /* 覆盖 Blockly 注入容器的字体，避免继承工作台按钮样式 */
 #ghBlockly .blocklyText{font-family:"Microsoft YaHei",sans-serif}
+body.ghFull #paneGraphical{position:fixed;inset:0;z-index:9000;display:flex!important;background:var(--bg);padding:10px 12px;overflow:auto}
+body.ghFull #paneGraphical .ghWrap{height:100%;min-height:0}
+body.ghFull #paneGraphical .ghBody{min-height:0}
+body.ghFull #paneGraphical .ghGuide{position:fixed}
+body.ghFull{overflow:hidden}
 .ghGuide{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(8,11,16,.82);z-index:20}
 .ghGuideCard{background:var(--panel);border:1px solid var(--line2);border-radius:12px;padding:22px 26px;max-width:460px;box-shadow:0 18px 50px #0008}
 .ghGuideCard h2{margin:0 0 6px;font-size:20px;color:var(--acc)}

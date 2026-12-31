@@ -33,7 +33,7 @@ NAME_RE = re.compile(r"^[A-Za-z0-9_\-\u4e00-\u9fff]{1,48}$")
 # 允许中文是为了初学者；但绝不放进 exec / 属性名 / f-string 表达式。
 VAR_RE = re.compile(r"^[A-Za-z_\u4e00-\u9fff][A-Za-z0-9_\u4e00-\u9fff]{0,31}$")
 COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
-ARITH_OPS = {"+", "-", "*", "/"}
+ARITH_OPS = {"+", "-", "*", "/", "%"}
 COMPARE_OPS = {">", "<", "==", ">=", "<=", "!="}
 
 # 工具箱分类（前端 toolbox XML 与后端白名单共用同一顺序）。
@@ -45,11 +45,15 @@ CATEGORIES: list[dict[str, Any]] = [
     {"id": "looks", "name": "外观", "colour": "#8b5cf6",
      "blocks": ["fh_say", "fh_show", "fh_hide", "fh_color"]},
     {"id": "control", "name": "控制", "colour": "#e09a2f",
-     "blocks": ["fh_repeat", "fh_if", "fh_wait"]},
+     "blocks": ["fh_repeat", "fh_if", "fh_if_else", "fh_wait"]},
     {"id": "sensing", "name": "侦测", "colour": "#38a3a5",
      "blocks": ["fh_sense_x", "fh_sense_y", "fh_sense_heading"]},
     {"id": "operator", "name": "运算", "colour": "#4caf50",
      "blocks": ["fh_number", "fh_text", "fh_arith", "fh_compare"]},
+    {"id": "pen", "name": "画笔", "colour": "#0ea5e9",
+     "blocks": ["fh_pen_down", "fh_pen_up", "fh_clear"]},
+    {"id": "sound", "name": "声音", "colour": "#ec4899",
+     "blocks": ["fh_beep"]},
     {"id": "variable", "name": "变量", "colour": "#d97706",
      "blocks": ["fh_var_create", "fh_var_set", "fh_var_change", "fh_var_get"]},
 ]
@@ -60,14 +64,26 @@ BLOCK_TYPES: dict[str, dict[str, Any]] = {
     "fh_event_start": {"kind": "hat", "fields": [], "inputs": {"DO": "s"}},
     "fh_move": {"kind": "statement", "fields": [], "inputs": {"STEPS": "v"}},
     "fh_turn": {"kind": "statement", "fields": [], "inputs": {"DEG": "v"}},
+    "fh_goto_xy": {"kind": "statement", "fields": [], "inputs": {"X": "v", "Y": "v"}},
+    "fh_change_x": {"kind": "statement", "fields": [], "inputs": {"DX": "v"}},
+    "fh_change_y": {"kind": "statement", "fields": [], "inputs": {"DY": "v"}},
+    "fh_point": {"kind": "statement", "fields": [], "inputs": {"DEG": "v"}},
     "fh_say": {"kind": "statement", "fields": [], "inputs": {"TEXT": "v"}},
+    "fh_say_for": {"kind": "statement", "fields": [], "inputs": {"TEXT": "v", "SECONDS": "v"}},
+    "fh_size": {"kind": "statement", "fields": [], "inputs": {"SIZE": "v"}},
     "fh_show": {"kind": "statement", "fields": [], "inputs": {}},
     "fh_hide": {"kind": "statement", "fields": [], "inputs": {}},
     "fh_color": {"kind": "statement", "fields": [], "inputs": {"COLOR": "v"}},
+    "fh_clear": {"kind": "statement", "fields": [], "inputs": {}},
+    "fh_pen_down": {"kind": "statement", "fields": [], "inputs": {}},
+    "fh_pen_up": {"kind": "statement", "fields": [], "inputs": {}},
+    "fh_beep": {"kind": "statement", "fields": [], "inputs": {}},
     "fh_repeat": {"kind": "statement", "fields": [],
                   "inputs": {"TIMES": "v", "DO": "s"}},
     "fh_if": {"kind": "statement", "fields": [],
               "inputs": {"COND": "v", "DO": "s"}},
+    "fh_if_else": {"kind": "statement", "fields": [],
+                   "inputs": {"COND": "v", "DO": "s", "ELSE": "s"}},
     "fh_wait": {"kind": "statement", "fields": [], "inputs": {"SECONDS": "v"}},
     "fh_sense_x": {"kind": "value", "fields": [], "inputs": {}},
     "fh_sense_y": {"kind": "value", "fields": [], "inputs": {}},
@@ -76,6 +92,11 @@ BLOCK_TYPES: dict[str, dict[str, Any]] = {
     "fh_text": {"kind": "value", "fields": ["TEXT"], "inputs": {}},
     "fh_arith": {"kind": "value", "fields": ["OP"],
                  "inputs": {"A": "v", "B": "v"}},
+    "fh_random": {"kind": "value", "fields": [],
+                  "inputs": {"A": "v", "B": "v"}},
+    "fh_join": {"kind": "value", "fields": [],
+                "inputs": {"A": "v", "B": "v"}},
+    "fh_touching_edge": {"kind": "value", "fields": [], "inputs": {}},
     "fh_compare": {"kind": "value", "fields": ["OP"],
                    "inputs": {"A": "v", "B": "v"}},
     "fh_var_create": {"kind": "statement", "fields": ["VAR"],
@@ -106,14 +127,16 @@ class _ForgehandStage:
         self.y = 0.0
         self.heading = 0.0
         self.visible = True
+        self.pen = True
+        self.size = 9.0
         self.pen_color = self.COLORS[0]
         self.vars = {}
 
     def _emit(self, op, line=0, **kw):
         data = {"op": op, "line": line, "x": round(self.x, 2),
                 "y": round(self.y, 2), "heading": round(self.heading, 2),
-                "visible": self.visible, "color": self.pen_color,
-                "vars": dict(self.vars)}
+                "visible": self.visible, "pen": self.pen, "size": round(self.size, 2),
+                "color": self.pen_color, "vars": dict(self.vars)}
         data.update(kw)
         _fh_sys.stdout.write("FH:" + _fh_json.dumps(data, ensure_ascii=False) + "\\n")
         _fh_sys.stdout.flush()
@@ -128,8 +151,65 @@ class _ForgehandStage:
         self.heading = (self.heading + float(deg)) % 360
         self._emit("turn", line=line, deg=round(float(deg), 2))
 
+    def goto(self, x, y, line=0):
+        self.x, self.y = float(x), float(y)
+        self._emit("goto", line=line)
+
+    def change_x(self, dx, line=0):
+        self.x += float(dx)
+        self._emit("move", line=line, steps=0, dx=round(float(dx), 2))
+
+    def change_y(self, dy, line=0):
+        self.y += float(dy)
+        self._emit("move", line=line, steps=0, dy=round(float(dy), 2))
+
+    def point(self, deg, line=0):
+        self.heading = float(deg) % 360
+        self._emit("point", line=line)
+
     def say(self, text, line=0):
         self._emit("say", line=line, text=str(text)[:200])
+
+    def say_for(self, text, seconds, line=0):
+        self.say(text, line)
+        self.wait(seconds, line)
+
+    def size(self, value, line=0):
+        try:
+            self.size = max(2.0, min(80.0, float(value)))
+        except (TypeError, ValueError):
+            self.size = 9.0
+        self._emit("size", line=line)
+
+    def clear(self, line=0):
+        self._emit("clear", line=line)
+
+    def pen_down(self, line=0):
+        self.pen = True
+        self._emit("pen_down", line=line)
+
+    def pen_up(self, line=0):
+        self.pen = False
+        self._emit("pen_up", line=line)
+
+    def beep(self, line=0):
+        self._emit("beep", line=line)
+
+    def touching_edge(self):
+        return abs(self.x) > 170 or abs(self.y) > 120
+
+    @staticmethod
+    def random(a, b):
+        try:
+            a, b = int(float(a)), int(float(b))
+        except (TypeError, ValueError):
+            return 0
+        lo, hi = min(a, b), max(a, b)
+        return lo + (abs(hash((lo, hi))) % (hi - lo + 1))
+
+    @staticmethod
+    def join(a, b):
+        return str(a) + str(b)
 
     def show(self, line=0):
         self.visible = True
@@ -353,6 +433,12 @@ def _gen_value(block: dict | None) -> str:
         if op == "/":
             return f"fh.div({left}, {right})"
         return f"({left} {op} {right})"
+    if kind == "fh_random":
+        return f"fh.random({_value(block, 'A')}, {_value(block, 'B')})"
+    if kind == "fh_join":
+        return f"fh.join({_value(block, 'A')}, {_value(block, 'B')})"
+    if kind == "fh_touching_edge":
+        return "fh.touching_edge()"
     if kind == "fh_compare":
         op = _str_field(fields.get("OP", ">"), "OP")
         if op not in COMPARE_OPS:
@@ -394,14 +480,24 @@ def _gen_statement(block: dict, indent: int, out: list[str]) -> None:
     if kind == "fh_event_start":
         _stack(block, "DO", indent, out)
     elif kind in ("fh_move", "fh_turn", "fh_say", "fh_show", "fh_hide",
-                  "fh_color", "fh_wait"):
+                  "fh_color", "fh_wait", "fh_say_for", "fh_size", "fh_clear",
+                  "fh_pen_down", "fh_pen_up", "fh_beep", "fh_goto_xy",
+                  "fh_change_x", "fh_change_y", "fh_point"):
         call = {
             "fh_move": ("move", _value(block, "STEPS")),
             "fh_turn": ("turn", _value(block, "DEG")),
             "fh_say": ("say", _value(block, "TEXT")),
+            "fh_say_for": ("say_for", _value(block, "TEXT") + ", " + _value(block, "SECONDS")),
+            "fh_size": ("size", _value(block, "SIZE")),
+            "fh_goto_xy": ("goto", _value(block, "X") + ", " + _value(block, "Y")),
+            "fh_change_x": ("change_x", _value(block, "DX")),
+            "fh_change_y": ("change_y", _value(block, "DY")),
+            "fh_point": ("point", _value(block, "DEG")),
             "fh_color": ("color", _value(block, "COLOR")),
             "fh_wait": ("wait", f"min({_value(block, 'SECONDS')}, {MAX_WAIT})"),
             "fh_show": ("show", ""), "fh_hide": ("hide", ""),
+            "fh_clear": ("clear", ""), "fh_pen_down": ("pen_down", ""),
+            "fh_pen_up": ("pen_up", ""), "fh_beep": ("beep", ""),
         }[kind]
         arg = call[1] + (", " if call[1] else "") + f"line={line}"
         _emit(out, indent, f"fh.{call[0]}({arg})")
@@ -412,6 +508,11 @@ def _gen_statement(block: dict, indent: int, out: list[str]) -> None:
     elif kind == "fh_if":
         _emit(out, indent, f"if bool({_value(block, 'COND')}):")
         _stack(block, "DO", indent + 1, out)
+    elif kind == "fh_if_else":
+        _emit(out, indent, f"if bool({_value(block, 'COND')}):")
+        _stack(block, "DO", indent + 1, out)
+        out.append("    " * indent + "else:")
+        _stack(block, "ELSE", indent + 1, out)
     elif kind in ("fh_var_create", "fh_var_set", "fh_var_change"):
         method = {"fh_var_create": "create_var", "fh_var_set": "set_var",
                   "fh_var_change": "change_var"}[kind]
