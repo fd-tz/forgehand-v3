@@ -12,7 +12,7 @@
   var C = {
     event: '#e05a47', motion: '#3c7dd9', looks: '#8b5cf6',
     control: '#e09a2f', sensing: '#38a3a5', operator: '#4caf50',
-    variable: '#d97706', pen: '#0ea5e9', sound: '#ec4899'
+    variable: '#d97706', pen: '#0ea5e9', sound: '#ec4899', python: '#64748b'
   };
   var STMT = {previousStatement: null, nextStatement: null};
 
@@ -77,7 +77,22 @@
     def('fh_pen_down', '落笔', [], C.sensing, STMT),
     def('fh_pen_up', '抬笔', [], C.sensing, STMT),
     def('fh_clear', '清空画布', [], C.looks, STMT),
-    def('fh_beep', '响铃', [], C.looks, STMT)
+    def('fh_beep', '响铃', [], C.looks, STMT),
+    def('fh_py_call', 'Python %1 参数 %2 %3',
+      [dropdown('FN', [['len', 'len'], ['abs', 'abs'], ['sum', 'sum'], ['min', 'min'],
+        ['max', 'max'], ['round', 'round'], ['pow', 'pow'], ['divmod', 'divmod'],
+        ['range', 'range'], ['str', 'str'], ['int', 'int'], ['float', 'float'],
+        ['bool', 'bool'], ['list', 'list'], ['tuple', 'tuple'], ['set', 'set'],
+        ['dict', 'dict'], ['frozenset', 'frozenset'], ['complex', 'complex'],
+        ['type', 'type'], ['repr', 'repr'], ['ascii', 'ascii'], ['format', 'format'],
+        ['chr', 'chr'], ['ord', 'ord'], ['hex', 'hex'], ['bin', 'bin'], ['oct', 'oct'],
+        ['any', 'any'], ['all', 'all'], ['sorted', 'sorted'], ['reversed', 'reversed'],
+        ['enumerate', 'enumerate'], ['zip', 'zip'], ['isinstance', 'isinstance'],
+        ['iter', 'iter'], ['next', 'next'], ['hash', 'hash'], ['id', 'id']]),
+       value('A'), value('B')], C.python, {output: null}),
+    def('fh_py_print', 'print 打印 %1', [value('VALUE')], C.python, STMT),
+    def('fh_for_each', '对 %1 中的每个 %2 执行 %3',
+      [value('ITER'), field('VAR', 'item'), statement('DO')], C.python, STMT)
   ];
   Blockly.defineBlocksWithJsonArray(FH_BLOCKS);
 
@@ -135,6 +150,14 @@
         '<value name="B"><shadow type="fh_number"><field name="NUM">1</field></shadow></value></block>' +
       '<block type="fh_compare"></block><block type="fh_random"></block>' +
       '<block type="fh_join"></block></category>' +
+    '<category name="Python 函数" colour="' + C.python + '">' +
+      '<block type="fh_py_call"></block>' +
+      '<block type="fh_py_print"><value name="VALUE"><shadow type="fh_text">' +
+        '<field name="TEXT">你好</field></shadow></value></block>' +
+      '<block type="fh_for_each"><field name="VAR">item</field>' +
+        '<value name="ITER"><shadow type="fh_py_call"><field name="FN">range</field>' +
+        '<value name="A"><shadow type="fh_number"><field name="NUM">5</field></shadow></value>' +
+        '</shadow></value></block></category>' +
     '<category name="变量" colour="' + C.variable + '">' +
       '<block type="fh_var_create">' + shadowNum(0).replace('%N%', 'VALUE') + '</block>' +
       '<block type="fh_var_set">' + shadowNum(1).replace('%N%', 'VALUE') + '</block>' +
@@ -180,6 +203,13 @@
     statement('fh_pen_down', function () { return 'fh.pen_down()'; });
     statement('fh_pen_up', function () { return 'fh.pen_up()'; });
     statement('fh_beep', function () { return 'fh.beep()'; });
+    statement('fh_py_print', function (b, g) { return 'fh.py_print(' + val(b, 'VALUE', g) + ')'; });
+    reg('fh_for_each', function (b, g) {
+      g = genOf(g);
+      var v = b.getFieldValue('VAR');
+      return 'for _fh_item in ' + val(b, 'ITER', g) + ':\n' +
+        g.INDENT + 'fh.set_var(' + lit(v) + ', _fh_item)\n' + stmt(b, 'DO', g);
+    });
     statement('fh_color', function (b, g) { return 'fh.color(' + val(b, 'COLOR', g) + ')'; });
     statement('fh_wait', function (b, g) {
       return 'fh.wait(min(' + val(b, 'SECONDS', g) + ', 2.0))';
@@ -228,6 +258,14 @@
     reg('fh_join', function (b, g) {
       g = genOf(g);
       return atom('fh.join(' + val(b, 'A', g) + ', ' + val(b, 'B', g) + ')', g);
+    });
+    reg('fh_py_call', function (b, g) {
+      g = genOf(g);
+      var fn = b.getFieldValue('FN');
+      var args = [];
+      if (b.getInput('A')) args.push(val(b, 'A', g));
+      if (b.getInput('B')) args.push(val(b, 'B', g));
+      return atom(fn + '(' + args.join(', ') + ')', g);
     });
     reg('fh_arith', function (b, g) {
       g = genOf(g);

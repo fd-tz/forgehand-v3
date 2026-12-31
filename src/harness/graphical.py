@@ -36,6 +36,22 @@ COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 ARITH_OPS = {"+", "-", "*", "/", "%"}
 COMPARE_OPS = {">", "<", "==", ">=", "<=", "!="}
 
+# Python 基础函数白名单：(最少参数, 最多参数)。只开放表达式/纯计算类；
+# open / input / eval / exec / compile / globals 等留给后续“插件”层，不直接暴露。
+PY_FUNCTIONS: dict[str, tuple[int, int]] = {
+    "range": (1, 2), "len": (1, 1), "abs": (1, 1), "sum": (1, 2),
+    "min": (1, 2), "max": (1, 2), "round": (1, 2), "pow": (2, 2),
+    "divmod": (2, 2), "str": (1, 1), "int": (1, 2), "float": (1, 1),
+    "bool": (1, 1), "list": (0, 1), "tuple": (0, 1), "set": (0, 1),
+    "dict": (0, 1), "frozenset": (0, 1), "complex": (1, 2),
+    "type": (1, 1), "repr": (1, 1), "ascii": (1, 1), "format": (1, 2),
+    "chr": (1, 1), "ord": (1, 1), "hex": (1, 1), "bin": (1, 1),
+    "oct": (1, 1), "any": (1, 1), "all": (1, 1), "sorted": (1, 1),
+    "reversed": (1, 1), "enumerate": (1, 2), "zip": (2, 2),
+    "isinstance": (2, 2), "iter": (1, 1), "next": (1, 2),
+    "hash": (1, 1), "id": (1, 1),
+}
+
 # 工具箱分类（前端 toolbox XML 与后端白名单共用同一顺序）。
 CATEGORIES: list[dict[str, Any]] = [
     {"id": "event", "name": "事件", "colour": "#e05a47",
@@ -54,6 +70,8 @@ CATEGORIES: list[dict[str, Any]] = [
      "blocks": ["fh_pen_down", "fh_pen_up", "fh_clear"]},
     {"id": "sound", "name": "声音", "colour": "#ec4899",
      "blocks": ["fh_beep"]},
+    {"id": "python", "name": "Python 函数", "colour": "#64748b",
+     "blocks": ["fh_py_call", "fh_py_print", "fh_for_each"]},
     {"id": "variable", "name": "变量", "colour": "#d97706",
      "blocks": ["fh_var_create", "fh_var_set", "fh_var_change", "fh_var_get"]},
 ]
@@ -78,6 +96,11 @@ BLOCK_TYPES: dict[str, dict[str, Any]] = {
     "fh_pen_down": {"kind": "statement", "fields": [], "inputs": {}},
     "fh_pen_up": {"kind": "statement", "fields": [], "inputs": {}},
     "fh_beep": {"kind": "statement", "fields": [], "inputs": {}},
+    "fh_py_print": {"kind": "statement", "fields": [], "inputs": {"VALUE": "v"}},
+    "fh_for_each": {"kind": "statement", "fields": ["VAR"],
+                    "inputs": {"ITER": "v", "DO": "s"}},
+    "fh_py_call": {"kind": "value", "fields": ["FN"],
+                   "inputs": {"A": "v", "B": "v"}},
     "fh_repeat": {"kind": "statement", "fields": [],
                   "inputs": {"TIMES": "v", "DO": "s"}},
     "fh_if": {"kind": "statement", "fields": [],
@@ -194,6 +217,11 @@ class _ForgehandStage:
 
     def beep(self, line=0):
         self._emit("beep", line=line)
+
+    def py_print(self, value, line=0):
+        text = str(value)[:200]
+        print(text)
+        self.say(text, line)
 
     def touching_edge(self):
         return abs(self.x) > 170 or abs(self.y) > 120
@@ -334,6 +362,8 @@ def _walk(data: Any, seen: list[int]) -> None:
         text = _str_field(value, key)
         if key == "VAR":
             _var_name(text)
+        elif key == "FN" and text not in PY_FUNCTIONS:
+            raise GraphicalError("Python 函数不在白名单")
         elif key == "OP" and text not in ARITH_OPS | COMPARE_OPS:
             raise GraphicalError("运算符不合法")
         elif key == "NUM":
@@ -417,7 +447,8 @@ def _gen_value(block: dict | None) -> str:
     kind = block.get("type", "")
     fields = block.get("fields") or {}
     if kind == "fh_number":
-        return repr(_number(fields.get("NUM")))
+        number = _number(fields.get("NUM"))
+        return str(int(number)) if number.is_integer() else repr(number)
     if kind == "fh_text":
         return _py_str(_str_field(fields.get("TEXT", ""), "TEXT"))
     if kind == "fh_var_get":
@@ -439,6 +470,19 @@ def _gen_value(block: dict | None) -> str:
         return f"fh.join({_value(block, 'A')}, {_value(block, 'B')})"
     if kind == "fh_touching_edge":
         return "fh.touching_edge()"
+    if kind == "fh_py_call":
+        fn = _str_field(fields.get("FN", ""), "FN")
+        if fn not in PY_FUNCTIONS:
+            raise GraphicalError("Python 函数不在白名单")
+        args = []
+        for name in ("A", "B"):
+            child = _input_block(block, name)
+            if child is not None:
+                args.append(_gen_value(child))
+        lo, hi = PY_FUNCTIONS[fn]
+        if not lo <= len(args) <= hi:
+            raise GraphicalError(f"{fn} 需要 {lo}-{hi} 个参数，现在 {len(args)} 个")
+        return f"{fn}({', '.join(args)})"
     if kind == "fh_compare":
         op = _str_field(fields.get("OP", ">"), "OP")
         if op not in COMPARE_OPS:
@@ -513,6 +557,14 @@ def _gen_statement(block: dict, indent: int, out: list[str]) -> None:
         _stack(block, "DO", indent + 1, out)
         out.append("    " * indent + "else:")
         _stack(block, "ELSE", indent + 1, out)
+    elif kind == "fh_py_print":
+        _emit(out, indent, f"fh.py_print({_value(block, 'VALUE')}, line={line})")
+    elif kind == "fh_for_each":
+        var = _py_str(_var_name(fields.get("VAR", "item")))
+        item = f"_fh_item{indent}"
+        _emit(out, indent, f"for {item} in {_value(block, 'ITER')}:")
+        _emit(out, indent + 1, f"fh.set_var({var}, {item}, line={line})")
+        _stack(block, "DO", indent + 1, out)
     elif kind in ("fh_var_create", "fh_var_set", "fh_var_change"):
         method = {"fh_var_create": "create_var", "fh_var_set": "set_var",
                   "fh_var_change": "change_var"}[kind]
@@ -735,19 +787,13 @@ EXAMPLES = [
      "description": "重复出现、说话、等待、加分，认识控制与变量",
      "workspace": _example_mole()},
 ]
-
-
 def examples() -> list[dict[str, Any]]:
     import copy
-
     return [{"id": item["id"], "title": item["title"],
              "description": item["description"],
              "workspace": copy.deepcopy(item["workspace"])} for item in EXAMPLES]
-
-
 def example(item_id: str) -> dict[str, Any]:
     import copy
-
     for item in EXAMPLES:
         if item["id"] == item_id:
             return {"ok": True, **copy.deepcopy(item)}

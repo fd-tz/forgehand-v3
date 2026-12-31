@@ -96,7 +96,7 @@ Windows 宿主构建需要 .NET 8 SDK + MSVC；发布脚本在 `v3/`。
 
 ## 验证
 
-- Windows：`pytest tests -q` → **975 项测试（975 个测试函数，pytest 实际收集 1009 个用例）全部通过**
+- Windows：`pytest tests -q` → **976 项测试（976 个测试函数，pytest 实际收集 1010 个用例）全部通过**
 - v3：`pytest v3/tests -q` → **17 passed**
 - Linux 沙盒：**1001 passed / 0 failed / 7 skipped**
 - C++ / C# 编译通过
@@ -143,3 +143,8 @@ MIT License。允许个人、公司、商用、闭源分发、再许可和销售
 GitHub Issues 只作归档；请不要发 API Key、账号密码或私钥。
 
 > 稳定版请回 [fd-tz/forgehand](https://github.com/fd-tz/forgehand)。
+
+
+### 图形化编程
+
+图形化标签支持积木拖拽、全屏、代码预览和预览回放；Python 基础函数已加入“Python 函数”分类（len/abs/sum/range/str/int/...、print、for-each）。open/input/eval/exec 等 I/O 或危险内置函数暂不直接开放，后续库通过插件形式扩展。

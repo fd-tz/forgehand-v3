@@ -317,3 +317,23 @@ def test_expanded_blocks_generate_and_replay(tmp_path):
     assert "fh.random(" in code and "fh.say_for(" in code
     result = graphical_runtime.GraphicalRuntime().run(tmp_path, ws)
     assert result["ok"] and any(i["op"] == "beep" for i in result["instructions"])
+
+
+def test_python_builtins_and_for_each(tmp_path):
+    num = lambda n: {"block": {"type": "fh_number", "fields": {"NUM": str(n)}}}
+    text = lambda s: {"block": {"type": "fh_text", "fields": {"TEXT": s}}}
+    call = lambda fn, a=None, b=None: {"block": {"type": "fh_py_call", "fields": {"FN": fn},
+        "inputs": {k: v for k, v in (("A", a), ("B", b)) if v is not None}}}
+    p1 = {"type": "fh_py_print", "inputs": {"VALUE": call("len", text("abc"))},
+          "next": {"block": {"type": "fh_for_each", "fields": {"VAR": "item"},
+            "inputs": {"ITER": call("range", num(1), num(4)),
+                       "DO": {"block": {"type": "fh_py_print", "inputs": {
+                           "VALUE": call("str", {"block": {"type": "fh_var_get", "fields": {"VAR": "item"}}})}}}}}}}
+    ws = {"blocks": {"blocks": [{"type": "fh_event_start", "inputs": {"DO": {"block": p1}}}]}}
+    code = graphical.generate_python(ws)
+    compile(code, "<graphical>", "exec")
+    assert "len(" in code and "range(" in code and "for _fh_item" in code
+    result = graphical_runtime.GraphicalRuntime().run(tmp_path, ws)
+    assert result["ok"]
+    says = [i.get("text") for i in result["instructions"] if i["op"] == "say"]
+    assert says[:3] == ["3", "1", "2"]
