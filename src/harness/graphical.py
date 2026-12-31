@@ -39,6 +39,7 @@ COMPARE_OPS = {">", "<", "==", ">=", "<=", "!="}
 # Python 基础函数白名单：(最少参数, 最多参数)。只开放表达式/纯计算类；
 # open / input / eval / exec / compile / globals 等留给后续“插件”层，不直接暴露。
 MATH_FUNCS = {"sqrt", "floor", "ceil", "sin", "cos", "tan", "log", "exp", "fabs"}
+EVENT_KEYS = {"space", "up", "down", "left", "right", "enter", "a", "b", "c"}
 PY_FUNCTIONS: dict[str, tuple[int, int]] = {
     "range": (1, 2), "len": (1, 1), "abs": (1, 1), "sum": (1, 2),
     "min": (1, 2), "max": (1, 2), "round": (1, 2), "pow": (2, 2),
@@ -56,7 +57,8 @@ PY_FUNCTIONS: dict[str, tuple[int, int]] = {
 # 工具箱分类（前端 toolbox XML 与后端白名单共用同一顺序）。
 CATEGORIES: list[dict[str, Any]] = [
     {"id": "event", "name": "事件", "colour": "#e05a47",
-     "blocks": ["fh_event_start"]},
+     "blocks": ["fh_event_start", "fh_event_key", "fh_event_click",
+                "fh_event_message", "fh_broadcast"]},
     {"id": "motion", "name": "运动", "colour": "#3c7dd9",
      "blocks": ["fh_move", "fh_turn"]},
     {"id": "looks", "name": "外观", "colour": "#8b5cf6",
@@ -89,6 +91,10 @@ CATEGORIES: list[dict[str, Any]] = [
 # （v=value 表达式 / s=语句栈）。校验与生成都以这张表为准。
 BLOCK_TYPES: dict[str, dict[str, Any]] = {
     "fh_event_start": {"kind": "hat", "fields": [], "inputs": {"DO": "s"}},
+    "fh_event_key": {"kind": "hat", "fields": ["KEY"], "inputs": {}},
+    "fh_event_click": {"kind": "hat", "fields": [], "inputs": {}},
+    "fh_event_message": {"kind": "hat", "fields": ["MSG"], "inputs": {}},
+    "fh_broadcast": {"kind": "statement", "fields": ["MSG"], "inputs": {}},
     "fh_move": {"kind": "statement", "fields": [], "inputs": {"STEPS": "v"}},
     "fh_turn": {"kind": "statement", "fields": [], "inputs": {"DEG": "v"}},
     "fh_goto_xy": {"kind": "statement", "fields": [], "inputs": {"X": "v", "Y": "v"}},
@@ -164,7 +170,7 @@ BLOCK_TYPES: dict[str, dict[str, Any]] = {
 # 生成代码自带的最小运行时：只往 stdout 打 FH: 指令，前端 canvas 回放。
 # 不 import 项目代码、不碰文件/网络，能直接在 Forgehand 的项目沙箱里跑。
 from .graphical_prelude import RUNTIME_PRELUDE
-PRELUDE_LINES = len(RUNTIME_PRELUDE.splitlines())
+
 
 
 class GraphicalError(ValueError):
@@ -228,6 +234,11 @@ def _walk(data: Any, seen: list[int]) -> None:
             _var_name(text)
         elif key == "FN" and text not in (PY_FUNCTIONS if block_type == "fh_py_call" else MATH_FUNCS):
             raise GraphicalError("函数不在白名单")
+        elif key == "KEY" and text not in EVENT_KEYS:
+            raise GraphicalError("按键不在白名单")
+        elif key == "MSG":
+            if not NAME_RE.match(text):
+                raise GraphicalError("消息名不合法")
         elif key == "OP" and text not in ARITH_OPS | COMPARE_OPS:
             raise GraphicalError("运算符不合法")
         elif key == "NUM":
@@ -357,7 +368,7 @@ def _gen_value(block: dict | None) -> str:
             raise GraphicalError("数学函数不在白名单")
         return f"fh.math({_py_str(fn)}, {_value(block, 'A')})"
     if kind == "fh_math_pi":
-        return "_fh_math.pi"
+        return "fh.pi"
     if kind == "fh_py_call":
         fn = _str_field(fields.get("FN", ""), "FN")
         if fn not in PY_FUNCTIONS:
@@ -449,6 +460,9 @@ def _gen_statement(block: dict, indent: int, out: list[str]) -> None:
         _stack(block, "ELSE", indent + 1, out)
     elif kind == "fh_py_print":
         _emit(out, indent, f"fh.py_print({_value(block, 'VALUE')}, line={line})")
+    elif kind == "fh_broadcast":
+        msg = _py_str(_str_field(fields.get("MSG", "消息"), "MSG"))
+        _emit(out, indent, f"fh.broadcast({msg}, line={line})")
     elif kind == "fh_repeat_until":
         _emit(out, indent, f"for _fh_until{indent} in range(1000):")
         _emit(out, indent + 1, f"if bool({_value(block, 'COND')}): break")
@@ -477,18 +491,59 @@ def _gen_statement(block: dict, indent: int, out: list[str]) -> None:
     # 值积木出现在语句位置：忽略（不产生代码），不抛错（工作区允许误拖）。
 
 
+HEADER = '''# -*- coding: utf-8 -*-
+"""Forgehand 图形化积木生成代码；运行依赖同目录 fh_runtime.py。"""
+from fh_runtime import Stage
+
+fh = Stage()
+# --- 积木代码开始 ---
+'''
+PRELUDE_LINES = len(HEADER.splitlines())
+
+
+def ensure_runtime(project: Path) -> Path:
+    """把运行时支持模块写到项目 graphical/ 下；生成代码只引用它，不重复内嵌。"""
+    path = project_path(project, "fh_runtime", ".py")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(RUNTIME_PRELUDE, encoding="utf-8")
+    return path
+
+
 def generate_python(workspace: Any) -> str:
-    """工作区 JSON → 自包含 Python 源码（后端权威生成器）。"""
+    """工作区 JSON → Python 源码；运行时前奏外置，代码面板只显示用户积木。"""
     data = validate_workspace(workspace)
     out: list[str] = []
+    starts = []
+    event_no = 0
     for block in data["blocks"]["blocks"]:
-        spec = BLOCK_TYPES.get(block.get("type", ""), {})
+        kind = block.get("type", "")
+        if kind == "fh_event_start":
+            starts.append(block)
+            continue
+        if kind in ("fh_event_key", "fh_event_click", "fh_event_message"):
+            fn = f"_fh_event_{event_no}"
+            event_no += 1
+            out.append(f"def {fn}():")
+            child = (block.get("next") or {}).get("block") or (block.get("next") or {}).get("shadow")
+            if isinstance(child, dict):
+                _chain(child, 1, out)
+            else:
+                out.append("    pass")
+            key = _str_field(block.get("fields", {}).get("KEY", "space"), "KEY")
+            msg = _str_field(block.get("fields", {}).get("MSG", "消息"), "MSG")
+            event = {"fh_event_key": f"key:{key}", "fh_event_click": "click",
+                     "fh_event_message": f"message:{msg}"}[kind]
+            out.append(f"fh.on({_py_str(event)}, {fn})")
+            continue
+        spec = BLOCK_TYPES.get(kind, {})
         if spec.get("kind") in ("hat", "statement"):
             _chain(block, 0, out)
+    for block in starts:
+        _chain(block, 0, out)
     if not out:
         out.append("pass")
     _emit(out, 0, "fh.finish()")
-    return RUNTIME_PRELUDE + "\n".join(out) + "\n"
+    return HEADER + "\n".join(out) + "\n"
 
 
 def _jsonable(value: Any) -> Any:
@@ -579,6 +634,7 @@ def save_project(project: Path, name: Any, workspace: Any,
         raise GraphicalError("项目过大")
     json_path = project_path(project, safe)
     json_path.parent.mkdir(parents=True, exist_ok=True)
+    ensure_runtime(project)
     json_path.write_text(text, encoding="utf-8")
     project_path(project, safe, ".py").write_text(code, encoding="utf-8")
     return {"ok": True, "name": safe, "code": code,
@@ -596,7 +652,7 @@ def load_project(project: Path, name: Any) -> dict[str, Any]:
     return {"ok": True, "name": safe_name(data.get("name", name)),
             "title": str(data.get("title", "")),
             "workspace": workspace,
-            "code": data.get("code") or generate_python(workspace)}
+            "code": generate_python(workspace)}
 
 
 def delete_project(project: Path, name: Any) -> bool:

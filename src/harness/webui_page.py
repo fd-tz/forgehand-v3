@@ -7,7 +7,7 @@ PAGE = r"""<!DOCTYPE html>
 <link rel="stylesheet" href="/static/codemirror/codemirror.min.css">
 <link rel="stylesheet" href="/static/codemirror/addon/dialog/dialog.min.css">
 <link rel="stylesheet" href="/static/codemirror/addon/fold/foldgutter.min.css">
-<link rel="stylesheet" href="/static/forgehand/graphical.css?v=20261240">
+<link rel="stylesheet" href="/static/forgehand/graphical.css?v=20261241">
 <title>锻匠 · Forgehand</title>
 <style>
 :root{--bg:#0e1116;--panel:#151a22;--line:#252c38;--ink:#e6e9ef;--mut:#98a2b3;--acc:#f59e0b;--warn:#fbbf24;--bad:#f87171;--head:#0b0e13;--btn:#1f2937;--field:#0b0e13;--hover:#1b2330;--line2:#334155;--badge:#1f2937}
@@ -1067,8 +1067,8 @@ header input,header button{font-size:12.5px}
 <script src="/static/blockly/blocks_compressed.js"></script>
 <script src="/static/blockly/python_compressed.js"></script>
 <script src="/static/blockly/msg/zh-hans.js"></script>
-<script src="/static/forgehand/blocks.js?v=20261240"></script>
-<script src="/static/forgehand/app.js?v=20261240"></script>
+<script src="/static/forgehand/blocks.js?v=20261241"></script>
+<script src="/static/forgehand/app.js?v=20261241"></script>
 <div id="sleepVeil" class="sleepVeil"><div class="sleepDot"></div><div class="box">挂机运行中<br><span class="mut">屏幕已调暗；到点或预算耗尽会自动停止</span></div><button onclick="stopAuto()">停止挂机</button></div>
 <script>
 let state={},currentFile="",currentDir="",pickDir="",lastTs=0,largeDoc=false;

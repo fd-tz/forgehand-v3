@@ -367,3 +367,18 @@ def test_list_text_math_blocks(tmp_path):
     assert result["ok"]
     says = [i.get("text") for i in result["instructions"] if i["op"] == "say"]
     assert says[:4] == ["2", "HI", "heLLo", "3.0"]
+
+
+def test_event_blocks_register_and_broadcast(tmp_path):
+    text = lambda s: {"block": {"type": "fh_text", "fields": {"TEXT": s}}}
+    emit = {"type": "fh_py_print", "inputs": {"VALUE": text("收到消息")}}
+    start = {"type": "fh_event_start", "next": {"block": {
+        "type": "fh_broadcast", "fields": {"MSG": "go"}}}}
+    listener = {"type": "fh_event_message", "fields": {"MSG": "go"}, "next": {"block": emit}}
+    ws = {"blocks": {"blocks": [start, listener]}}
+    code = graphical.generate_python(ws)
+    compile(code, "<graphical>", "exec")
+    assert "fh.on(" in code and "fh.broadcast(" in code and "fh_runtime" in code
+    result = graphical_runtime.GraphicalRuntime().run(tmp_path, ws)
+    assert result["ok"]
+    assert any(i["op"] == "say" and i.get("text") == "收到消息" for i in result["instructions"])

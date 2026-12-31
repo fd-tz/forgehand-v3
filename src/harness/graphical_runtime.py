@@ -84,6 +84,7 @@ class GraphicalRuntime:
 
         code = graphical.generate_python(workspace)
         root = Path(project).resolve()
+        graphical.ensure_runtime(root)
         script = graphical.project_path(root, "run", ".py")
         script.parent.mkdir(parents=True, exist_ok=True)
         script.write_text(code, encoding="utf-8")

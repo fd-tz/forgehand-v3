@@ -22,6 +22,7 @@ class _ForgehandStage:
         self.size = 9.0
         self.pen_color = self.COLORS[0]
         self.vars = {}
+        self.events = {}
 
     def _emit(self, op, line=0, **kw):
         data = {"op": op, "line": line, "x": round(self.x, 2),
@@ -235,10 +236,26 @@ class _ForgehandStage:
                 "<=": lambda: a <= b, "!=": lambda: a != b}.get(
                     op, lambda: False)()
 
+    @property
+    def pi(self):
+        return _fh_math.pi
+
+    def on(self, event, fn):
+        self.events.setdefault(str(event), []).append(fn)
+
+    def broadcast(self, name, line=0):
+        self._emit("broadcast", line=line, name=str(name))
+        for fn in list(self.events.get("message:" + str(name), [])):
+            try:
+                fn()
+            except TypeError:
+                fn(line)
+
     def finish(self, line=0):
         self._emit("finish", line=line)
 
 
+Stage = _ForgehandStage
 fh = _ForgehandStage()
 # --- 积木代码开始 ---
 '''

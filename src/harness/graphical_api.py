@@ -34,6 +34,7 @@ def handle_post(outer: Any, data: dict[str, Any]) -> dict[str, Any]:
     if action == "generate":
         # "生成代码"：后端权威生成 + 落盘到项目，右侧代码面板展示同一份。
         code = graphical.generate_python(workspace)
+        graphical.ensure_runtime(outer.project)
         path = graphical.project_path(outer.project, name, ".py")
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(code, encoding="utf-8")

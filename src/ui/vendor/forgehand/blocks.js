@@ -36,6 +36,13 @@
 
   var FH_BLOCKS = [
     def('fh_event_start', '当 ▶ 启动', [], C.event, {nextStatement: null}),
+    def('fh_event_key', '当按下 %1 键',
+      [dropdown('KEY', [['空格', 'space'], ['↑', 'up'], ['↓', 'down'], ['←', 'left'],
+        ['→', 'right'], ['回车', 'enter'], ['A', 'a'], ['B', 'b'], ['C', 'c']])],
+      C.event, {nextStatement: null}),
+    def('fh_event_click', '当角色被点击', [], C.event, {nextStatement: null}),
+    def('fh_event_message', '当收到消息 %1', [field('MSG', '消息1')], C.event, {nextStatement: null}),
+    def('fh_broadcast', '广播消息 %1', [field('MSG', '消息1')], C.event, STMT),
     def('fh_move', '移动 %1 步', [value('STEPS')], C.motion, STMT),
     def('fh_turn', '右转 %1 度', [value('DEG')], C.motion, STMT),
     def('fh_say', '说 %1', [value('TEXT')], C.looks, STMT),
@@ -134,7 +141,9 @@
   var FH_TOOLBOX =
     '<xml xmlns="https://developers.google.com/blockly/xml" id="fhToolbox">' +
     '<category name="事件" colour="' + C.event + '">' +
-      '<block type="fh_event_start"></block></category>' +
+      '<block type="fh_event_start"></block>' +
+      '<block type="fh_event_key"></block><block type="fh_event_click"></block>' +
+      '<block type="fh_event_message"></block><block type="fh_broadcast"></block></category>' +
     '<category name="运动" colour="' + C.motion + '">' +
       '<block type="fh_move">' + shadowNum(10).replace('%N%', 'STEPS') + '</block>' +
       '<block type="fh_turn">' + shadowNum(90).replace('%N%', 'DEG') + '</block>' +
@@ -233,7 +242,11 @@
       reg(type, function (b, g) { return make(b, genOf(g)) + '\n'; });
     };
 
-    reg('fh_event_start', function (b, g) { return stmt(b, 'DO', genOf(g)); });
+    reg('fh_event_start', function () { return '# 当 ▶ 启动\n'; });
+    reg('fh_event_key', function (b) { return '# 当按下 ' + b.getFieldValue('KEY') + ' 键\n'; });
+    reg('fh_event_click', function () { return '# 当角色被点击\n'; });
+    reg('fh_event_message', function (b) { return '# 当收到消息 ' + b.getFieldValue('MSG') + '\n'; });
+    statement('fh_broadcast', function (b) { return 'fh.broadcast(' + lit(b.getFieldValue('MSG')) + ')'; });
     statement('fh_move', function (b, g) { return 'fh.move(' + val(b, 'STEPS', g) + ')'; });
     statement('fh_turn', function (b, g) { return 'fh.turn(' + val(b, 'DEG', g) + ')'; });
     statement('fh_goto_xy', function (b, g) { return 'fh.goto(' + val(b, 'X', g) + ', ' + val(b, 'Y', g) + ')'; });
