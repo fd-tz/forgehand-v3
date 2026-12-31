@@ -23,6 +23,12 @@
       });
     });
   }
+  function setOutput(text, state) {
+    var el = $('ghOut');
+    if (el) { el.textContent = String(text || '（无输出）'); el.scrollTop = el.scrollHeight; }
+    var st = $('ghOutState');
+    if (st) st.textContent = state || '';
+  }
   function status(text, bad) {
     var el = $('ghStatus');
     if (el) { el.textContent = text; el.style.color = bad ? 'var(--bad)' : 'var(--mut)'; }
@@ -88,7 +94,8 @@
     if (!c) return;
     var ctx = c.getContext('2d');
     ctx.clearRect(0, 0, c.width, c.height);
-    ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--field') || '#0b0e13';
+    var pane = $('paneGraphical');
+    ctx.fillStyle = getComputedStyle(pane || document.body).getPropertyValue('--gh-canvas') || '#ffffff';
     ctx.fillRect(0, 0, c.width, c.height);
     ctx.strokeStyle = 'rgba(148,163,184,.18)';
     ctx.beginPath();
@@ -234,6 +241,8 @@
     try {
       var d = await action('run', {workspace: workspaceJson()});
       if (d.code) setCode(d.code);
+      setOutput((d.stdout || '') + (d.stderr ? ('\n[stderr]\n' + d.stderr) : ''),
+        d.timed_out ? '超时已停止' : (d.ok ? '完成' : '失败'));
       await refreshState();
       if (!d.ok && !d.instructions.length) {
         status('运行失败：' + (d.stderr || d.error || d.status || '未知错误'), true);
@@ -249,6 +258,7 @@
     ++replayToken;
     try {
       await ghApi('/api/graphical', {action: 'stop'});
+      setOutput('', '已停止');
       status('已停止运行');
       var sb = $('ghStop'); if (sb) sb.disabled = true;
     } catch (e) { status('停止失败：' + e.message, true); }
@@ -257,7 +267,7 @@
     ++replayToken;
     try {
       await ghApi('/api/graphical', {action: 'reset'});
-      clearCanvas(); highlight(0);
+      clearCanvas(); highlight(0); setOutput('', '');
       status('已重置预览');
     } catch (e) { status('重置失败：' + e.message, true); }
   }
@@ -376,11 +386,13 @@
       }
       previewCode();
       clearCanvas();
+      if (!document.body.classList.contains('ghFull')) setFullscreen(true);
       guide();
       bind('ghGenerate', generate);
       bind('ghRun', run);
       bind('ghFull', function () { setFullscreen(!document.body.classList.contains('ghFull')); });
       bind('ghCopy', copyCode);
+      bind('ghClearOut', function () { setOutput('', ''); });
       bindSplitter();
       var stopBtn = $('ghStop');
       if (stopBtn) stopBtn.disabled = true;

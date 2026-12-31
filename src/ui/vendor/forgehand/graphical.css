@@ -11,8 +11,14 @@
 #ghBlockly{position:absolute;inset:0;width:100%;height:100%}
 .ghSplit{width:6px;flex:none;cursor:col-resize;border-radius:4px;background:transparent;transition:background .15s}
 .ghSplit:hover{background:color-mix(in srgb,var(--acc) 35%,transparent)}
-.ghRight{width:390px;flex:none;display:flex;flex-direction:column;gap:6px;min-height:0;min-width:260px;max-width:65%}
-@media(max-width:1100px){.ghRight{width:300px}}
+.ghRight{width:430px;flex:none;display:flex;flex-direction:column;gap:6px;min-height:0;min-width:300px;max-width:65%}
+.ghBrand{font-size:15px;font-weight:700;color:var(--acc);letter-spacing:.5px}
+.ghBrand em{font-style:normal;font-size:11px;font-weight:400;color:var(--mut);margin-left:4px}
+.ghOut{height:90px;flex:none;overflow:auto;margin:0;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:12px/1.5 Consolas,monospace;color:var(--ink);white-space:pre-wrap;min-height:50px}
+#ghBlockly .blocklyToolboxDiv{width:184px;font-size:13px}
+#ghBlockly .blocklyTreeRow{height:30px;line-height:30px}
+body.ghFull .ghTop{padding:2px 2px 4px}
+@media(max-width:1100px){.ghRight{width:330px}}
 .ghRightHead{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--mut);flex:none}
 .ghRightHead .sp{flex:1}
 .ghCode{flex:1;min-height:120px;overflow:auto;margin:0;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:6px 4px;font:12px/1.55 Consolas,monospace;color:var(--ink);white-space:pre}
@@ -32,3 +38,30 @@ body.ghFull{overflow:hidden}
 .ghGuideCard h2{margin:0 0 6px;font-size:20px;color:var(--acc)}
 .ghGuideCard ol{margin:12px 0 18px;padding-left:22px;line-height:2;font-size:13px}
 .ghGuideCard p{margin:0;color:var(--mut);font-size:12px}
+
+
+/* Mind+ 风格的浅色图形化工作区；只作用于图形化面板，不影响工作台其余深色页面 */
+#paneGraphical{--gh-bg:#f4f6fa;--gh-panel:#fff;--gh-line:#d9e0ea;--gh-ink:#1f2937;--gh-mut:#64748b;--gh-canvas:#fff;background:var(--gh-bg);color:var(--gh-ink)}
+#paneGraphical .ghWrap{gap:10px}
+#paneGraphical .ghTop{background:linear-gradient(90deg,#f59e0b,#fbbf24);border-radius:10px;padding:8px 10px;box-shadow:0 4px 14px #b4530922}
+#paneGraphical .ghTop button{background:#fff;color:#7c2d12;border:1px solid #fde68a;border-radius:7px;padding:6px 10px;font-size:12px}
+#paneGraphical .ghTop button.primary{background:#ea580c;color:#fff;border-color:#c2410c;font-weight:700}
+#paneGraphical .ghTop button.ghChip{background:#fff7ed;color:#7c2d12}
+#paneGraphical .ghTop input,#paneGraphical .ghTop select{background:#fff;color:#1f2937;border:1px solid #fcd34d}
+#paneGraphical .ghBrand{color:#fff;font-size:16px}
+#paneGraphical .ghBrand em{color:#fff3d6}
+#paneGraphical .ghTop .mut{color:#ffe9b8}
+#paneGraphical .ghLeft{border:1px solid var(--gh-line);background:#fff}
+#paneGraphical #ghBlockly .blocklyToolboxDiv{background:#eef2f7;border-right:1px solid var(--gh-line)}
+#paneGraphical #ghBlockly .blocklyTreeLabel{color:#334155;font-weight:600}
+#paneGraphical .ghBody,#paneGraphical .ghRight{background:var(--gh-bg)}
+#paneGraphical .ghRightHead{color:#475569}
+#paneGraphical .ghRightHead button{background:var(--gh-panel);color:#334155;border:1px solid var(--gh-line);border-radius:6px;padding:4px 8px}
+#paneGraphical .ghCode,#paneGraphical .ghOut{background:#fff;color:#1f2937;border:1px solid var(--gh-line)}
+#paneGraphical .ghNo{color:#94a3b8}
+#paneGraphical #ghCanvas{background:#fff;border-color:var(--gh-line);max-height:220px}
+#paneGraphical .ghGuideCard{background:#fff;color:#1f2937;border:1px solid #fcd34d}
+#paneGraphical .ghGuideCard p{color:#64748b}
+#paneGraphical .ghGuideCard h2{color:#c2410c}
+#paneGraphical .ghStatus{color:#64748b}
+@media(max-width:1100px){#paneGraphical .ghRight{width:330px}}
