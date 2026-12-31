@@ -7,7 +7,7 @@ PAGE = r"""<!DOCTYPE html>
 <link rel="stylesheet" href="/static/codemirror/codemirror.min.css">
 <link rel="stylesheet" href="/static/codemirror/addon/dialog/dialog.min.css">
 <link rel="stylesheet" href="/static/codemirror/addon/fold/foldgutter.min.css">
-<link rel="stylesheet" href="/static/forgehand/graphical.css?v=20261237">
+<link rel="stylesheet" href="/static/forgehand/graphical.css?v=20261240">
 <title>锻匠 · Forgehand</title>
 <style>
 :root{--bg:#0e1116;--panel:#151a22;--line:#252c38;--ink:#e6e9ef;--mut:#98a2b3;--acc:#f59e0b;--warn:#fbbf24;--bad:#f87171;--head:#0b0e13;--btn:#1f2937;--field:#0b0e13;--hover:#1b2330;--line2:#334155;--badge:#1f2937}
@@ -543,8 +543,103 @@ body[data-theme="paper"] .fh-hero__title{color:var(--fh-text);text-shadow:0 1px 
 body[data-theme="light"] .fh-hero__subtitle,
 body[data-theme="paper"] .fh-hero__subtitle{color:var(--fh-muted)}
 .sleepVeil{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:9999;display:none;align-items:center;justify-content:center;color:#8fe3c8;flex-direction:column;gap:18px}.sleepVeil.on{display:flex}.sleepDot{width:18px;height:18px;border-radius:50%;background:#54d6a4;box-shadow:0 0 18px #54d6a4;animation:breathe 2s ease-in-out infinite}@keyframes breathe{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.2)}}.sleepVeil .box{text-align:center;font-size:13px;line-height:1.8}
+
+/* ===== 统一工作台排版（2026-12-31） ===== */
+body{font-size:13px}
+header{height:56px;padding:0 16px;gap:8px;background:var(--head);box-shadow:0 1px 0 #0004}
+header b{font-size:16px;letter-spacing:.5px}
+header img{width:28px;height:28px}
+header #project{max-width:460px;background:var(--field);padding:6px 10px}
+header button{padding:6px 10px;font-size:12px}
+.header-brand{display:flex;align-items:center;gap:7px}
+.main{--sideW:280px;--logH:160px;background:var(--bg)}
+.side{padding:14px 12px;background:var(--panel);border-right:1px solid var(--line)}
+.sideTop{padding:2px 0 12px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.sideBrand{font-size:17px;letter-spacing:0;font-weight:750}
+.sideNav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 12px}
+.sideNav button{padding:6px 4px;border-radius:8px;font-size:11px;background:var(--field);border:1px solid var(--line);color:var(--mut)}
+.sideNav button:hover{color:var(--acc);border-color:var(--acc)}
+.side .card{border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;padding:12px 0;margin:0}
+.side .card:first-of-type{border-top:0}
+.side .card.row{padding:10px 0}
+.side .card>.row:first-child{margin-bottom:4px}
+.side .mut{font-size:11px}
+.center{padding:12px 16px;background:radial-gradient(1200px 420px at 50% -20%,color-mix(in srgb,var(--acc) 5%,transparent),transparent 65%)}
+.center>.row:first-child{margin-bottom:2px}
+.tabs{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px;gap:3px}
+.tabs .tab{border:0;background:transparent;border-radius:7px;padding:7px 13px;color:var(--mut);font-size:12px}
+.tabs .tab:hover{color:var(--ink)}
+.tabs .tab.on{background:var(--acc);color:#0b0e13;font-weight:750;box-shadow:0 2px 8px color-mix(in srgb,var(--acc) 30%,transparent)}
+.logsPanel{background:var(--panel);padding:10px 14px}
+.logsPanel>.row{margin-bottom:6px}
+footer.statusbar{height:30px;padding:0 14px;background:var(--head);border-top:1px solid var(--line);font-size:11px}
+.fh-hero{min-height:300px!important;padding:28px 34px!important}
+.fh-hero__title{font-size:38px!important}
+.fh-stats{gap:10px!important}
+.fh-panel{border-radius:10px!important}
+.fh-grid{gap:12px!important}
+.modalBox{border-radius:12px!important}
+.settingsModal{position:fixed;inset:0;z-index:95;display:none;background:rgba(3,6,10,.68);backdrop-filter:blur(4px)}
+.settingsModal.on{display:flex;justify-content:flex-end}
+.settingsPanel{width:min(470px,96vw);height:100%;background:var(--bg);border-left:1px solid var(--line);box-shadow:-20px 0 60px #000a;padding:18px 18px 40px;overflow:auto}
+.settingsHead{display:flex;align-items:center;gap:8px;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.settingsHead b{font-size:18px}
+.settingsBody .card{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:12px;margin:0 0 10px}
+.settingsBody .card>.mut:first-child{color:var(--mut)}
+body[data-theme="light"] .tabs .tab.on,body[data-theme="paper"] .tabs .tab.on{color:#fff}
+
+
+/* ===== 统一导航/信息层级 / 响应式（2026-12-31 第二轮） ===== */
+.mobileNavBtn{display:none!important}
+body{font-size:13.5px}
+.mut,.fh-hero__subtitle,.fh-stat__trend{font-size:12.5px}
+header input,header button{font-size:12.5px}
+.sideMore{position:relative}
+.sideMore>summary{list-style:none;cursor:pointer;padding:6px 4px;border-radius:8px;font-size:11.5px;color:var(--mut);text-align:center;border:1px solid var(--line);background:var(--field)}
+.sideMore>summary::-webkit-details-marker{display:none}
+.sideMoreMenu{position:absolute;left:0;right:auto;top:34px;z-index:80;min-width:160px;background:var(--panel);border:1px solid var(--line2);border-radius:8px;padding:5px;display:flex;flex-direction:column;gap:3px;box-shadow:0 12px 30px #0008}
+.sideMoreMenu button{text-align:left}
+.tabMore{position:relative}
+.tabMore>summary{list-style:none;cursor:pointer;padding:7px 11px;border-radius:7px;color:var(--mut);font-size:12px}
+.tabMore>summary::-webkit-details-marker{display:none}
+.tabMoreMenu{position:absolute;right:0;top:34px;z-index:85;min-width:150px;background:var(--panel);border:1px solid var(--line2);border-radius:8px;padding:5px;display:flex;flex-direction:column;gap:3px;box-shadow:0 12px 30px #0008}
+.editorActions{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.center:not(:has(#paneEditor.on)) .editorActions{display:none}
+.whaleWidget{display:none!important}
+.fh-hero{min-height:160px!important;padding:18px 26px!important;border-radius:12px!important}
+.fh-hero__eyebrow{margin-bottom:4px!important;font-size:11px!important}
+.fh-hero__title{font-size:30px!important;line-height:1.2!important;margin:0 0 6px!important}
+.fh-hero__subtitle{max-width:620px!important;margin:0!important}
+.fh-hero__actions{display:none!important}
+.fh-stats{margin-top:10px!important}
+.fh-stat{padding:10px 12px!important}
+.fh-stat__value{font-size:20px!important}
+.fh-live{padding:10px 12px!important}
+.fh-grid{margin-top:10px!important}
+.fh-panel{padding:12px!important}
+.fh-tips{margin-top:10px!important}
+.task{min-width:0;overflow:hidden}
+.task>div:first-child{display:flex;align-items:center;gap:5px;min-width:0;white-space:nowrap}
+.task .badge{flex:none;white-space:nowrap}
+.task .st{overflow-wrap:anywhere;font-size:12.5px}
+.task .acts{display:flex;flex-wrap:wrap;gap:4px}
+.task .acts button{padding:4px 7px;font-size:11.5px}
+.card{overflow:hidden}
+[style*="font-size:11px"]{font-size:12px!important}
+[style*="font-size:12.5px"]{font-size:12.5px!important}
+@media(max-width:900px){
+ .mobileNavBtn{display:inline-flex!important;padding:5px 8px!important}
+ .main{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important}
+ .main .side{position:fixed;top:56px;left:0;bottom:0;width:min(300px,88vw);z-index:90;display:block;box-shadow:16px 0 40px #000a}
+ .main.hideSide .side{display:none}
+ .main .dragSide,.main .logsPanel,.main .dragBottom{display:none!important}
+ .main .center{grid-column:1!important;grid-row:1!important;padding:10px!important}
+ .tabs{overflow-x:auto;flex-wrap:nowrap}
+ .tabs .tab{white-space:nowrap}
+}
+
 </style>
-<header><img src="/api/icon" alt="" width="26" height="26" style="border-radius:6px"><b>锻匠</b><span class="mut" style="font-size:12px">Forgehand</span><span id="projChip" class="chip">未打开项目</span><button id="updateDot" class="chip" style="display:none" onclick="openUpdate()">有新版本</button><button class="chip" onclick="startAuto()">挂机</button>
+<header><button id="mobileNavBtn" class="mobileNavBtn" onclick="toggleSide()" title="显示/隐藏侧栏">☰</button><img src="/api/icon" alt="" width="26" height="26" style="border-radius:6px"><b>锻匠</b><span class="mut" style="font-size:12px">Forgehand</span><span id="projChip" class="chip">未打开项目</span><button id="updateDot" class="chip" style="display:none" onclick="openUpdate()">有新版本</button><button class="chip" onclick="startAuto()">挂机</button>
  <input id="project" style="flex:1;min-width:150px" placeholder="项目路径">
  <button onclick="pickProject()">选目录</button><button class="primary" onclick="setProject()">打开</button>
  <span class="sp"></span>
@@ -557,13 +652,16 @@ body[data-theme="paper"] .fh-hero__subtitle{color:var(--fh-muted)}
   <button onclick="shellMenu('register')">注册右键菜单</button><button onclick="shellMenu('unregister')">移除右键菜单</button>
  </div></details>
 </header>
-<div class="main">
+<div class="main hideLogs">
  <aside class="side">
-  <div class="sideTop"><div><div class="sideBrand">锻匠</div><div class="mut" style="font-size:11px">本地工坊</div></div>
-   <button class="primary sideNew" onclick="focusNewTask()">＋ 新建任务</button></div>
+  <div class="sideTop"><div><div class="sideBrand">锻匠</div><div class="mut" style="font-size:12px">本地工坊</div></div></div>
   <div class="sideNav">
    <button onclick="jumpSide('cardTasks')">任务</button><button onclick="jumpSide('cardFiles')">文件</button>
-   <button onclick="jumpSide('cardSamples')">样例</button><button onclick="jumpSide('cardModel')">设置</button><button onclick="analyzeProject()">体检</button><button onclick="openGuide()">指南</button><button onclick="openPlugins()">插件</button>
+   <button onclick="openSettings()">设置</button>
+   <details class="sideMore"><summary>更多</summary><div class="sideMoreMenu">
+    <button onclick="jumpSide('cardSamples')">样例</button><button onclick="analyzeProject()">项目体检</button>
+    <button onclick="openGuide()">使用指南</button><button onclick="openPlugins()">插件</button>
+   </div></details>
   </div>
   <div class="card"><div class="mut">当前项目</div><div id="proj" style="word-break:break-all"></div></div>
   <div class="card" id="cardSamples"><details class="fold"><summary>样例作品</summary>
@@ -585,12 +683,12 @@ body[data-theme="paper"] .fh-hero__subtitle{color:var(--fh-muted)}
   <div class="card" id="cardFiles"><div class="row"><b>项目树</b><span class="sp"></span><button onclick="upDir()">上一级</button><button onclick="loadFiles()">刷新</button></div>
    <div class="row"><input id="dirPath" placeholder="当前子目录" style="flex:1"><button onclick="pickSubdir()">选择…</button><button onclick="enterTypedDir()">进入</button></div>
    <div id="tree" class="filetree"></div></div>
-  <div class="card"><div class="mut">花费 / 缓存</div><div id="cost">—</div></div>
-  <div class="card"><details class="fold"><summary>资源库（插件）</summary>
+  <div class="card" id="cardCost"><div class="mut">花费 / 缓存</div><div id="cost">—</div></div>
+  <div class="card" id="cardResources"><details class="fold"><summary>资源库（插件）</summary>
    <div class="row"><span class="mut">只读插件：补全 / 模板 / 素材</span><span class="sp"></span><button onclick="showPluginGuide()">插件说明</button><button onclick="addResource()">接入目录</button></div>
    <div id="resources" class="mut">未接入。目录 + index.json，不执行代码。</div>
   </details></div>
-  <div class="card"><details class="fold"><summary>运行上限</summary>
+  <div class="card" id="cardLimits"><details class="fold"><summary>运行上限</summary>
    <div class="row"><span class="mut">工具步数 / token / 费用</span><span class="sp"></span><button onclick="toggleLimitsHelp()">这是什么？</button></div>
    <div id="limitsHelp" class="mut" style="font-size:12px">
     <div><b>token</b> 是模型的计费/长度单位：1 个汉字约 1 token，1 个英文单词约 1~2 token；读进来的文件、对话历史和模型写出的内容都算。</div>
@@ -620,7 +718,7 @@ body[data-theme="paper"] .fh-hero__subtitle{color:var(--fh-muted)}
    <div class="row"><input id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="输入新的 DeepSeek Key（不会回显已保存值）" style="flex:1"></div>
    <div class="row"><span class="mut">存钥匙串，失败才降级本地文件</span><span class="sp"></span><button onclick="saveKey()">保存 Key</button></div>
   </details></div>
-  <div class="card"><details class="fold"><summary>外观</summary>
+  <div class="card" id="cardAppearance"><details class="fold"><summary>外观</summary>
    <div class="row"><span class="mut">主题 / 配色</span><span class="sp"></span><button onclick="resetAccent()">恢复主题色</button></div>
    <div class="row"><span class="mut">配色</span><select id="theme" onchange="setTheme(this.value)">
     <optgroup label="通用"><option value="dark">深色</option><option value="light">浅色</option><option value="warm">暖色</option></optgroup><optgroup label="锻匠主题"><option value="forge">熔炉</option><option value="steel">钢青</option><option value="paper">宣纸</option></optgroup>
@@ -649,14 +747,16 @@ body[data-theme="paper"] .fh-hero__subtitle{color:var(--fh-muted)}
   <div class="row"><div class="tabs" style="margin:0">
     <button class="tab on" id="tabBtnHome" onclick="showTab('home')">工作台</button>
     <button class="tab" id="tabBtnEditor" onclick="showTab('editor')">编辑器</button>
-    <button class="tab" id="tabBtnChanges" onclick="showTab('changes')">变更流</button>
-    <button class="tab" id="tabBtnAssets" onclick="showTab('assets')">素材 <span id="assetCount" class="badge">0</span></button>
     <button class="tab" id="tabBtnChat" onclick="showTab('chat')">对话</button>
-    <button class="tab" id="tabBtnTrace" onclick="showTab('trace')">执行轨迹</button>
     <button class="tab" id="tabBtnGraphical" onclick="showTab('graphical')">图形化</button>
+    <details class="tabMore"><summary>更多视图</summary><div class="tabMoreMenu">
+     <button class="tab" id="tabBtnChanges" onclick="showTab('changes')">变更流</button>
+     <button class="tab" id="tabBtnAssets" onclick="showTab('assets')">素材 <span id="assetCount" class="badge">0</span></button>
+     <button class="tab" id="tabBtnTrace" onclick="showTab('trace')">执行轨迹</button>
+    </div></details>
    </div><span class="sp"></span>
-   <span id="pathLabel" class="mut">未选择文件</span>
-   <button onclick="pickOpenFile()">打开文件</button><button onclick="newFile()">新建文件</button><button class="primary" onclick="saveFile()">保存 (Ctrl+S)</button></div>
+   <span class="editorActions"><span id="pathLabel" class="mut">未选择文件</span>
+   <button onclick="pickOpenFile()">打开文件</button><button onclick="newFile()">新建文件</button><button class="primary" onclick="saveFile()">保存 (Ctrl+S)</button></span></div>
   <div class="pane on" id="paneHome">
    <section class="fh-workbench">
     <header class="fh-hero" id="fhHero">
@@ -665,7 +765,7 @@ body[data-theme="paper"] .fh-hero__subtitle{color:var(--fh-muted)}
       <p class="fh-hero__eyebrow">FORGEHAND · 本地优先</p>
       <h1 class="fh-hero__title">把一句话，<br>做成能跑的作品</h1>
       <p class="fh-hero__subtitle" id="fhHeroSub">选一个项目，写清标题和指令；生成、运行、验收、说明都在一个工作台里完成。</p>
-      <div class="fh-hero__actions"><button class="fh-btn fh-btn--primary" onclick="focusNewTask()">新建任务</button><button class="fh-btn fh-btn--ghost" onclick="pickProject()">打开项目</button><button class="fh-btn fh-btn--ghost" onclick="analyzeProject()">接手已有项目</button><button class="fh-btn fh-btn--ghost" onclick="openGuide()">使用指南</button></div>
+      
      </div>
     </header>
     <div class="fh-stats">
@@ -826,6 +926,12 @@ body[data-theme="paper"] .fh-hero__subtitle{color:var(--fh-muted)}
  <span id="barAuto" title="自主完成率 = 未人工续跑就 done / 全部 done">自主 —</span>
  <span id="meter" class="meter">💸 — | 缓存 — | ¥—</span>
 </footer>
+<div id="settingsModal" class="settingsModal" onclick="settingsBackdrop(event)">
+ <div class="settingsPanel">
+  <div class="settingsHead"><div><b>设置</b><div class="mut" style="font-size:11px">模型、Key、主题、运行上限与插件</div></div><span class="sp"></span><button onclick="closeSettings()">关闭</button></div>
+  <div id="settingsBody" class="settingsBody"></div>
+ </div>
+</div>
 <div id="welcome" class="modal"><div class="modalBox welcomeBox">
  <div class="welcomeHero"><div><div class="welcomeKicker">FORGEHAND · 本地优先</div><h2>把一句话，做成能跑的作品</h2>
   <p class="mut">选一个项目 → 写清标题和给 AI 的指令 → 点运行。写代码、跑测试、收尾说明都在一个工作台里。</p></div><div class="welcomeWhale">⚒️</div></div>
@@ -961,8 +1067,8 @@ body[data-theme="paper"] .fh-hero__subtitle{color:var(--fh-muted)}
 <script src="/static/blockly/blocks_compressed.js"></script>
 <script src="/static/blockly/python_compressed.js"></script>
 <script src="/static/blockly/msg/zh-hans.js"></script>
-<script src="/static/forgehand/blocks.js?v=20261237"></script>
-<script src="/static/forgehand/app.js?v=20261237"></script>
+<script src="/static/forgehand/blocks.js?v=20261240"></script>
+<script src="/static/forgehand/app.js?v=20261240"></script>
 <div id="sleepVeil" class="sleepVeil"><div class="sleepDot"></div><div class="box">挂机运行中<br><span class="mut">屏幕已调暗；到点或预算耗尽会自动停止</span></div><button onclick="stopAuto()">停止挂机</button></div>
 <script>
 let state={},currentFile="",currentDir="",pickDir="",lastTs=0,largeDoc=false;
@@ -1379,7 +1485,7 @@ function setLogsCollapsed(v){logsCollapsed=!!v;const panel=document.querySelecto
  if(panel)panel.classList.toggle('collapsed',logsCollapsed);if(main)main.classList.toggle('logsCollapsed',logsCollapsed);
  const btn=$('logToggle');if(btn)btn.textContent=logsCollapsed?'展开全部日志':'收起日志'}
 function toggleLogsCollapse(){setLogsCollapsed(!logsCollapsed)}
-function expandLogsForRun(){if(logsCollapsed)setLogsCollapsed(false)}
+function expandLogsForRun(){if(logsCollapsed)setLogsCollapsed(false);const m=mainEl();if(m&&m.classList.contains('hideLogs')){m.classList.remove('hideLogs');saveLayout()}}
 function setLogFilter(v){logFilter=v;renderLogs()}
 function clearLogs(){logLines=[];renderLogs()}
 // ===== 变更流 / 素材 / 轮次（v1.8 事件流，四个视图共用同一份数据）=====
@@ -1494,6 +1600,7 @@ function initLayout(){
   if(v.sideW)mainEl().style.setProperty('--sideW',v.sideW+'px');
   if(v.logH)mainEl().style.setProperty('--logH',v.logH+'px');
   if(v.hideSide)mainEl().classList.add('hideSide');
+ if(window.innerWidth<900)mainEl().classList.add('hideSide');
   if(v.hideLogs)mainEl().classList.add('hideLogs');
  }catch(e){}
  const side=$('dragSide'),bottom=$('dragBottom');
@@ -2274,9 +2381,17 @@ async function removePlugin(id){if(!confirm('卸载插件 '+id+'？只删除插�
 function openGuide(){const g=$('guide');if(g){g.classList.add('on');guideTab('start')}}
 function closeGuide(){const g=$('guide');if(g)g.classList.remove('on')}
 function guideTab(name){for(const b of document.querySelectorAll('#guide .guideNav button'))b.classList.toggle('on',b.dataset.g===name);for(const s of document.querySelectorAll('#guide .guideSec'))s.classList.toggle('on',s.dataset.g===name)}
-function focusKey(){const el=$('cardKey');if(el){el.scrollIntoView({block:'center'});const d=el.querySelector('details');if(d)d.open=true}}
+function focusKey(){openSettings();const el=$('cardKey');if(el){const d=el.querySelector('details');if(d)d.open=true}}
 function focusNewTask(){const el=$('newTitle');if(el){el.focus();el.scrollIntoView({block:'center'})}}
 function jumpSide(id){const el=$(id);if(el)el.scrollIntoView({block:'start',behavior:'smooth'})}
+let settingsMoved=false;
+function moveSettings(){if(settingsMoved)return;const box=$('settingsBody');if(!box)return;
+ for(const id of ['cardCost','cardResources','cardLimits','cardModel','cardKey','cardAppearance']){const el=$(id);if(el)box.appendChild(el)}
+ settingsMoved=true}
+function openSettings(){moveSettings();$('settingsModal').classList.add('on')}
+function closeSettings(){const el=$('settingsModal');if(el)el.classList.remove('on')}
+function settingsBackdrop(e){if(e.target===e.currentTarget)closeSettings()}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('settingsModal')&&$('settingsModal').classList.contains('on'))closeSettings()});
 function hlCode(code,lang){
  const l=String(lang||'').toLowerCase();
  const py=/(^|\n)\s*#|\bdef\b|\bimport\b|\bfrom\b/.test(code)&&(l===''||l==='py'||l==='python');
